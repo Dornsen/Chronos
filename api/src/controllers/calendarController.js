@@ -1,0 +1,31 @@
+import * as calendarService from '../services/calendarService.js';
+
+export async function list(req, res) {
+  const calendars = await calendarService.listCalendars(req.user._id);
+  res.json({ calendars });
+}
+
+export async function create(req, res) {
+  const calendar = await calendarService.createCalendar(req.user._id, req.body);
+  res.status(201).json({ calendar });
+}
+
+export async function getOne(req, res) {
+  const calendar = await calendarService.getCalendar(req.params.id, req.user._id);
+  res.json({ calendar });
+}
+
+export async function update(req, res) {
+  const calendar = await calendarService.updateCalendar(req.params.id, req.user._id, req.body);
+  res.json({ calendar });
+}
+
+export async function updateMySettings(req, res) {
+  const calendar = await calendarService.updateMySettings(req.params.id, req.user._id, req.body);
+  res.json({ calendar });
+}
+
+export async function remove(req, res) {
+  await calendarService.deleteCalendar(req.params.id, req.user._id);
+  res.status(204).end();
+}

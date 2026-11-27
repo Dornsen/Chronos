@@ -74,7 +74,8 @@ calendarSchema.virtual('owner').get(function getOwner() {
 });
 
 calendarSchema.methods.getMember = function getMember(userId) {
-  return this.members.find((m) => String(m.user) === String(userId));
+  // m.user is an ObjectId, or a User document after populate('members.user').
+  return this.members.find((m) => String(m.user?._id ?? m.user) === String(userId));
 };
 
 calendarSchema.methods.roleOf = function roleOf(userId) {
