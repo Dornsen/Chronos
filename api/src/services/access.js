@@ -1,4 +1,5 @@
 import { Calendar } from '../models/Calendar.js';
+import { Event } from '../models/Event.js';
 import { forbidden, notFound } from '../utils/errors.js';
 import { assertObjectId } from '../utils/validate.js';
 
@@ -30,6 +31,22 @@ export async function getCalendarForUser(calendarId, userId, minRole = 'viewer')
   }
 
   return { calendar, role };
+}
+
+/**
+ * Loads an event together with its calendar and the user's role in it.
+ * Not found and "not a member of its calendar" both give 404 Event not found.
+ */
+export async function getEventForUser(eventId, userId) {
+  assertObjectId(eventId, 'event');
+
+  const event = await Event.findById(eventId);
+  const calendar = event ? await Calendar.findById(event.calendar) : null;
+  const role = calendar?.roleOf(userId) ?? null;
+
+  if (!role) throw notFound('Event not found');
+
+  return { event, calendar, role };
 }
 
 /**

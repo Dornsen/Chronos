@@ -66,10 +66,11 @@ const eventSchema = new mongoose.Schema(
 );
 
 // Calendar grid queries: events of calendar(s) in a date range.
+// (The search bar matches substrings with a regex, so there is no text index.)
 eventSchema.index({ calendar: 1, start: 1, end: 1 });
-// Search bar.
-eventSchema.index({ name: 'text', description: 'text' });
 
+// Safety net for events created without the service (e.g. seeds, tests).
+// The service computes start/end itself: see eventService.resolveDates().
 eventSchema.pre('validate', function normalizeEnd() {
   if (!this.start) return;
 
