@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter,
   Routes,
@@ -11,7 +10,11 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
+import Calendars from "./pages/Calendars";
+import CalendarSettings from "./pages/CalendarSettings";
+import EventCreate from "./pages/EventCreate";
 
+import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function AppRoutes() {
@@ -42,7 +45,14 @@ function AppRoutes() {
       />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Home />} />
+        {/* хедер + пошук для всіх сторінок нижче */}
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/events/new" element={<EventCreate />} />
+          <Route path="/calendars" element={<Calendars />} />
+          <Route path="/calendars/:id" element={<CalendarSettings />} />
+          {/* /week, /month, /year — календарні сітки, додасте тут */}
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,0 +1,38 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { useAuth } from "../context/AuthContext";
+import { DEFAULT_REGION } from "../utils/constants";
+import { validateRegister } from "../utils/formValidation";
+import { useForm } from "./useForm";
+
+export function useRegisterForm({ invite = null } = {}) {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
+
+  const form = useForm({
+    initialValues: {
+      name: "",
+      email: invite?.email ?? "",
+      password: "",
+      region: DEFAULT_REGION,
+    },
+    validate: validateRegister,
+    onSubmit: async (values) => {
+      await register({
+        name: values.name.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        region: values.region.trim().toUpperCase(),
+      });
+      navigate("/", { replace: true });
+    },
+  });
+
+  return {
+    ...form,
+    showPassword,
+    toggleShowPassword: () => setShowPassword((v) => !v),
+  };
+}

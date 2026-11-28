@@ -1,0 +1,4 @@
+/* Calendar settings & sharing — 3 колонки: .calendar-settings > .calendar-sidebar | .calendar-settings__main | .calendar-settings__side
+   Sidebar: .calendar-sidebar(__title|__status|__error|__list|__item|__link[aria-current]|__color|__name|__tag|__new|__hint)
+   Main: .calendar-settings__header, __title, __badge, __error; .calendar-form(__fields|__error|__hint|__saved), .field(__label|__input|__error), .swatches, .swatch(--custom)(__input|__color|__plus|__label), .visibility(__title|__error|__actions|__note), .button(--secondary|--danger)
+   Sharing: .sharing(__title|__hint|__table|__levels|__levels-title), .invite-form(__email|__access), .person-row, .person(__avatar|__info|__name|__email|__access|__color|__swatch|__color-select) */

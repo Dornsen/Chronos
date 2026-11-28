@@ -1,0 +1,108 @@
+
+import {
+  EMAIL_REGEX,
+  EVENT_CATEGORIES,
+  HEX_COLOR_REGEX,
+} from "./constants";
+
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_BYTES = 72;
+
+export function validateLogin({ email, password }) {
+  const errors = {};
+
+  if (!EMAIL_REGEX.test(email.trim())) errors.email = "Enter a valid email";
+  if (!password) errors.password = "Password is required";
+
+  return errors;
+}
+
+export function validateRegister({ name, email, password, region }) {
+  const errors = {};
+  const trimmedName = name.trim();
+
+  if (trimmedName.length < 2 || trimmedName.length > 50) {
+    errors.name = "Name must be 2–50 characters";
+  }
+  if (!EMAIL_REGEX.test(email.trim())) errors.email = "Enter a valid email";
+
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+  } else if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+    errors.password = `Password must be at most ${MAX_PASSWORD_BYTES} bytes`;
+  }
+
+  if (!/^[A-Za-z]{2}$/.test(region.trim())) {
+    errors.region = "Use a 2-letter country code, e.g. UA";
+  }
+
+  return errors;
+}
+
+// Перевіряє лише ті поля, які передані (для holidays-календаря шлемо тільки color).
+export function validateCalendar({ name, description, color }) {
+  const errors = {};
+
+  if (name !== undefined) {
+    const trimmed = name.trim();
+    if (trimmed.length < 1 || trimmed.length > 100) {
+      errors.name = "Name must be 1–100 characters";
+    }
+  }
+  if (description !== undefined && description.trim().length > 500) {
+    errors.description = "Description must be at most 500 characters";
+  }
+  if (color !== undefined && !HEX_COLOR_REGEX.test(color)) {
+    errors.color = "Color must be a hex value like #3b82f6";
+  }
+
+  return errors;
+}
+
+export function validateMySettings({ useOwnColor, eventColor }) {
+  const errors = {};
+
+  if (useOwnColor && !HEX_COLOR_REGEX.test(eventColor)) {
+    errors.eventColor = "Color must be a hex value like #3b82f6";
+  }
+
+  return errors;
+}
+
+export function validateEvent(values) {
+  const errors = {};
+  const { calendar, category, name, description, allDay, start, end, location } = values;
+
+  if (!calendar) errors.calendar = "Choose a calendar";
+  if (!EVENT_CATEGORIES.includes(category)) errors.category = "Choose a category";
+
+  const trimmedName = name.trim();
+  if (!trimmedName) errors.name = "Event name is required";
+  else if (trimmedName.length > 150) errors.name = "Name must be at most 150 characters";
+
+  if (description.trim().length > 2000) {
+    errors.description = "Description must be at most 2000 characters";
+  }
+  if (location.trim().length > 200) {
+    errors.location = "Location must be at most 200 characters";
+  }
+
+  if (!start) {
+    errors.start = "Start date is required";
+  } else if (end && category === "arrangement") {
+    const isBefore = allDay ? end < start : new Date(end) < new Date(start);
+    if (isBefore) errors.end = "End date cannot be before start date";
+  }
+
+  return errors;
+}
+
+export function validateSearch({ q }) {
+  const errors = {};
+  const trimmed = q.trim();
+
+  if (!trimmed) errors.q = "Search text is required";
+  else if (trimmed.length > 100) errors.q = "Search text must be at most 100 characters";
+
+  return errors;
+}

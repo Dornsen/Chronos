@@ -1,0 +1,3 @@
+/* Profile panel: .profile-panel, __backdrop, __drawer (role="dialog"), __header, __avatar, __identity, __name, __email, __close, __links, __link, __section, __eyebrow, __subtitle, __footer, __signout
+   Theme picker: .theme-grid, .theme-card (aria-pressed="true" = обрана; змінні --card-bg, --card-box, --card-box-text, --card-line), __preview, __box, __lines, __name
+   Toggles: .toggle-list, .toggle, __text, __title, __hint; .switch (role="switch", aria-checked), __knob */
