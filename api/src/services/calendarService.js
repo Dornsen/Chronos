@@ -39,9 +39,10 @@ function toView(calendar, userId) {
   };
 }
 
-async function populateMembers(calendar) {
+// Populates members and shapes the calendar for this user. Used by memberService too.
+export async function viewCalendar(calendar, userId) {
   await calendar.populate('members.user', MEMBER_USER_FIELDS);
-  return calendar;
+  return toView(calendar, userId);
 }
 
 export async function listCalendars(userId) {
@@ -59,14 +60,12 @@ export async function createCalendar(userId, body) {
     members: [{ user: userId, role: 'owner' }],
   });
 
-  await populateMembers(calendar);
-  return toView(calendar, userId);
+  return viewCalendar(calendar, userId);
 }
 
 export async function getCalendar(calendarId, userId) {
   const { calendar } = await getCalendarForUser(calendarId, userId);
-  await populateMembers(calendar);
-  return toView(calendar, userId);
+  return viewCalendar(calendar, userId);
 }
 
 // name / description / color: owner only.
@@ -88,8 +87,7 @@ export async function updateCalendar(calendarId, userId, body) {
   calendar.set(fields);
   await calendar.save();
 
-  await populateMembers(calendar);
-  return toView(calendar, userId);
+  return viewCalendar(calendar, userId);
 }
 
 // hidden / eventColor of the current member: any role.
@@ -121,8 +119,7 @@ export async function updateMySettings(calendarId, userId, body) {
   if ('eventColor' in fields) me.eventColor = fields.eventColor ?? undefined;
   await calendar.save();
 
-  await populateMembers(calendar);
-  return toView(calendar, userId);
+  return viewCalendar(calendar, userId);
 }
 
 // Owner only; the main and holidays calendars cannot be deleted.

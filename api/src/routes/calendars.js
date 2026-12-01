@@ -15,4 +15,9 @@ router.patch('/:id', calendarController.update);
 router.patch('/:id/me', calendarController.updateMySettings);
 router.delete('/:id', calendarController.remove);
 
+// Sharing. ":userId" may be "me": DELETE /:id/members/me = leave the calendar.
+router.post('/:id/members', calendarController.addMember);
+router.patch('/:id/members/:userId', calendarController.changeMemberRole);
+router.delete('/:id/members/:userId', calendarController.removeMember);
+
 export default router;

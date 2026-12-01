@@ -18,7 +18,8 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// Sharing has no API yet (stage 4), so the shared calendar is created directly in the DB.
+// The shared calendar is created directly in the DB: quicker than three API calls,
+// and these tests are about events, not sharing (see members.test.js).
 async function setupShared() {
   const owner = await registerUser(request);
   const editor = await registerUser(request);
