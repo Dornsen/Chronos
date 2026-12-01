@@ -397,6 +397,74 @@ describe('PATCH /events/:id', () => {
   });
 });
 
+describe('event color', () => {
+  it('own color wins over the creator\'s eventColor and the calendar color', async () => {
+    const { id, editor } = await setupShared();
+    await request('PATCH', `/calendars/${id}/me`, { token: editor.token, body: { eventColor: '#ff0000' } });
+
+    const plain = await create(editor.token, meeting(id));
+    assert.equal(plain.color, '#ff0000');
+    assert.equal(plain.customColor, null);
+
+    const colored = await create(editor.token, meeting(id, { color: '#00ff00' }));
+    assert.equal(colored.color, '#00ff00');
+    assert.equal(colored.customColor, '#00ff00');
+  });
+
+  it('PATCH sets the color, null resets it to the fallback', async () => {
+    const { id, owner } = await setupShared();
+    const event = await create(owner.token, meeting(id));
+
+    const set = await request('PATCH', `/events/${event._id}`, { token: owner.token, body: { color: '#abcdef' } });
+    assert.equal(set.status, 200);
+    assert.equal(set.body.event.color, '#abcdef');
+    assert.equal(set.body.event.customColor, '#abcdef');
+
+    const reset = await request('PATCH', `/events/${event._id}`, { token: owner.token, body: { color: null } });
+    assert.equal(reset.status, 200);
+    assert.equal(reset.body.event.color, '#123456'); // calendar color again
+    assert.equal(reset.body.event.customColor, null);
+  });
+
+  it('changing only the color does not move the event', async () => {
+    const { id, owner } = await setupShared();
+    const event = await create(owner.token, meeting(id, { end: '2026-12-05T12:30:00+02:00' }));
+
+    const res = await request('PATCH', `/events/${event._id}`, { token: owner.token, body: { color: '#abcdef' } });
+    assert.equal(res.body.event.start, event.start);
+    assert.equal(res.body.event.end, event.end);
+  });
+
+  it('the color is visible to other members in the range query', async () => {
+    const { id, owner, viewer } = await setupShared();
+    await create(owner.token, meeting(id, { color: '#abcdef' }));
+
+    const res = await request('GET', range('2026-12-01T00:00:00Z', '2026-12-31T00:00:00Z'), { token: viewer.token });
+    assert.equal(res.body.events[0].color, '#abcdef');
+  });
+
+  it('an editor may recolor any event, a viewer may not', async () => {
+    const { id, owner, editor, viewer } = await setupShared();
+    const event = await create(owner.token, meeting(id));
+
+    const byEditor = await request('PATCH', `/events/${event._id}`, { token: editor.token, body: { color: '#111111' } });
+    const byViewer = await request('PATCH', `/events/${event._id}`, { token: viewer.token, body: { color: '#222222' } });
+
+    assert.equal(byEditor.status, 200);
+    assert.equal(byViewer.status, 403);
+  });
+
+  for (const bad of ['red', '#fff', '#12345g', 123, {}, ['#123456'], '']) {
+    it(`returns 400 for color ${JSON.stringify(bad)}`, async () => {
+      const { id, owner } = await setupShared();
+
+      const res = await request('POST', '/events', { token: owner.token, body: meeting(id, { color: bad }) });
+      assert.equal(res.status, 400);
+      assert.ok(res.body.details.color);
+    });
+  }
+});
+
 describe('DELETE /events/:id', () => {
   it('an editor can delete any event; viewer cannot; outsider gets 404', async () => {
     const { id, owner, editor, viewer, outsider } = await setupShared();

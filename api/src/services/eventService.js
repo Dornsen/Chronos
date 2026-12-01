@@ -1,6 +1,6 @@
 import { Calendar } from '../models/Calendar.js';
 import { Event } from '../models/Event.js';
-import { DEFAULT_ARRANGEMENT_MINUTES, EVENT_CATEGORIES } from '../config/constants.js';
+import { DEFAULT_ARRANGEMENT_MINUTES, EVENT_CATEGORIES, HEX_COLOR_REGEX } from '../config/constants.js';
 import { badRequest, notFound } from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
 import { daysBetween, endOfUtcDay, parseDateTime, parseDay } from '../utils/dates.js';
@@ -8,7 +8,9 @@ import { assertCanWriteEvents, getCalendarForUser, getEventForUser, hasRole } fr
 
 // Everything the client may send when creating or editing an event.
 // invitees are handled separately (stage 5); creator is always the current user.
-const EVENT_FIELDS = ['calendar', 'category', 'name', 'description', 'start', 'end', 'allDay', 'location', 'done'];
+const EVENT_FIELDS = [
+  'calendar', 'category', 'name', 'description', 'start', 'end', 'allDay', 'location', 'done', 'color',
+];
 const DATE_FIELDS = ['start', 'end', 'allDay', 'category'];
 
 const MAX_RANGE_DAYS = 400; // a year view plus margin
@@ -96,7 +98,9 @@ export function resolveDates({ category, input, prev = null }) {
 
 /**
  * Adds what the frontend needs to draw an event:
- * - color: the creator's personal event color in this calendar, else the calendar color;
+ * - color: the color to draw with. First match wins:
+ *   the event's own color -> the creator's eventColor in this calendar -> the calendar color;
+ * - customColor: the event's own color or null (for the edit form);
  * - canEdit: may the current user change / delete it;
  * - canMarkDone: may the current user toggle "done" (tasks, any member).
  * Expects creator to be populated with name.
@@ -110,7 +114,8 @@ function toView(event, calendar, role) {
   return {
     ...json,
     creator: event.creator ? { _id: event.creator._id, name: event.creator.name } : null,
-    color: creatorMember?.eventColor ?? calendar.color,
+    color: event.color ?? creatorMember?.eventColor ?? calendar.color,
+    customColor: event.color ?? null,
     canEdit: writable && hasRole(role, 'editor'),
     canMarkDone: writable && event.category === 'task',
   };
@@ -247,6 +252,21 @@ export async function getEvent(eventId, userId) {
 // Writing
 // ---------------------------------------------------------------------------
 
+// Checks values Mongoose would otherwise silently cast ("yes" -> error, 1 -> true)
+// or reject without a readable message ({} as a color).
+function validateValueTypes(fields) {
+  const details = {};
+  if ('done' in fields && typeof fields.done !== 'boolean') {
+    details.done = 'done must be true or false';
+  }
+  // null removes the event's own color.
+  if ('color' in fields && fields.color !== null
+    && !(typeof fields.color === 'string' && HEX_COLOR_REGEX.test(fields.color))) {
+    details.color = 'Color must be a hex value like #3b82f6, or null';
+  }
+  if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
+}
+
 export async function createEvent(userId, body) {
   const fields = pickFields(body, EVENT_FIELDS);
 
@@ -255,10 +275,7 @@ export async function createEvent(userId, body) {
   }
   const { calendar, role } = await getCalendarForUser(fields.calendar, userId);
   assertCanWriteEvents(calendar, role);
-
-  if ('done' in fields && typeof fields.done !== 'boolean') {
-    throw badRequest('Validation failed', { done: 'done must be true or false' });
-  }
+  validateValueTypes(fields);
 
   const dates = resolveDates({ category: fields.category, input: fields });
 
@@ -280,9 +297,7 @@ export async function updateEvent(eventId, userId, body) {
     throw badRequest(`Nothing to update: send any of ${EVENT_FIELDS.join(', ')}`);
   }
 
-  if ('done' in fields && typeof fields.done !== 'boolean') {
-    throw badRequest('Validation failed', { done: 'done must be true or false' });
-  }
+  validateValueTypes(fields);
 
   const onlyDone = keys.length === 1 && keys[0] === 'done';
   if (onlyDone && !calendar.isHolidays) {

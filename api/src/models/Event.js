@@ -3,6 +3,7 @@ import {
   DEFAULT_ARRANGEMENT_MINUTES,
   EMAIL_REGEX,
   EVENT_CATEGORIES,
+  HEX_COLOR_REGEX,
   INVITE_STATUSES,
 } from '../config/constants.js';
 
@@ -60,6 +61,13 @@ const eventSchema = new mongoose.Schema(
     location: { type: String, trim: true, maxlength: 200 },
     // task only
     done: { type: Boolean, default: false },
+    // Color of this one event; wins over the member's eventColor and the calendar color.
+    // null = no own color.
+    color: {
+      type: String,
+      default: null,
+      match: [HEX_COLOR_REGEX, 'Color must be a hex value like #3b82f6'],
+    },
     invitees: { type: [inviteeSchema], default: [] },
   },
   { timestamps: true },
