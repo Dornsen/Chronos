@@ -6,7 +6,7 @@ import { pickFields } from '../utils/validate.js';
 import { getCalendarForUser } from './access.js';
 
 // Fields of other members that are safe to show to everyone in the calendar.
-const MEMBER_USER_FIELDS = 'name email avatar';
+const MEMBER_USER_FIELDS = 'name login email avatar';
 
 // Settings shared by all members: only the owner changes them.
 const GENERAL_FIELDS = ['name', 'description', 'color'];
@@ -29,7 +29,7 @@ function toView(calendar, userId) {
     ...json,
     owner: String(calendar.owner?._id ?? calendar.owner),
     members: json.members.map(({ user, role, eventColor }) => ({
-      user: { _id: user._id, name: user.name, email: user.email, avatar: user.avatar },
+      user: { _id: user._id, name: user.name, login: user.login ?? null, email: user.email, avatar: user.avatar },
       role,
       eventColor: eventColor ?? null,
     })),

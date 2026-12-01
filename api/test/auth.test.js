@@ -20,6 +20,7 @@ beforeEach(clearDb);
 
 const validUser = {
   email: 'Ann@Example.com',
+  login: 'Ann_Lee',
   password: 'password123',
   name: 'Ann',
 };
@@ -31,6 +32,7 @@ describe('POST /auth/register', () => {
     assert.equal(res.status, 201);
     assert.ok(res.body.token);
     assert.equal(res.body.user.email, 'ann@example.com'); // normalized
+    assert.equal(res.body.user.login, 'ann_lee'); // normalized
     assert.equal(res.body.user.name, 'Ann');
     assert.equal(res.body.user.region, 'UA'); // default
     assert.equal(res.body.user.passwordHash, undefined);
@@ -60,7 +62,58 @@ describe('POST /auth/register', () => {
     assert.equal(await User.countDocuments(), 1);
   });
 
+  it('rejects a duplicate email with details.email', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+    const res = await request('POST', '/auth/register', {
+      body: { ...validUser, login: 'other_login' },
+    });
+
+    assert.equal(res.status, 409);
+    assert.ok(res.body.details.email);
+    assert.equal(res.body.details.login, undefined);
+  });
+
+  it('rejects a duplicate login with 409 and details.login, ignoring case', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+    const res = await request('POST', '/auth/register', {
+      body: { ...validUser, email: 'other@example.com', login: 'ANN_LEE' },
+    });
+
+    assert.equal(res.status, 409);
+    assert.ok(res.body.details.login);
+    assert.equal(res.body.details.email, undefined);
+    assert.equal(await User.countDocuments(), 1);
+  });
+
+  it('reports both fields when email and login are taken', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+    const res = await request('POST', '/auth/register', { body: validUser });
+
+    assert.equal(res.status, 409);
+    assert.ok(res.body.details.email);
+    assert.ok(res.body.details.login);
+  });
+
+  it('lets several old users without a login coexist (sparse unique index)', async () => {
+    await User.create([
+      { email: 'old1@example.com', passwordHash: 'x', name: 'Old One' },
+      { email: 'old2@example.com', passwordHash: 'x', name: 'Old Two' },
+    ]);
+    const res = await request('POST', '/auth/register', { body: validUser });
+
+    assert.equal(res.status, 201);
+    assert.equal(await User.countDocuments(), 3);
+  });
+
   const invalidCases = [
+    ['missing login', { login: undefined }, 'login'],
+    ['empty login', { login: '   ' }, 'login'],
+    ['non-string login', { login: 12345 }, 'login'],
+    ['too short login', { login: 'ab' }, 'login'],
+    ['too long login', { login: 'a'.repeat(31) }, 'login'],
+    ['login with a space', { login: 'ann lee' }, 'login'],
+    ['login with "@"', { login: 'ann@lee' }, 'login'],
+    ['login with cyrillic', { login: 'анна' }, 'login'],
     ['missing email', { email: undefined }, 'email'],
     ['invalid email', { email: 'not-an-email' }, 'email'],
     ['missing password', { password: undefined }, 'password'],
@@ -88,7 +141,29 @@ describe('POST /auth/register', () => {
 });
 
 describe('POST /auth/login', () => {
-  it('returns a token for valid credentials (email case-insensitive)', async () => {
+  it('accepts a login in the "login" field (case-insensitive)', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+    const res = await request('POST', '/auth/login', {
+      body: { login: '  ANN_lee ', password: validUser.password },
+    });
+
+    assert.equal(res.status, 200);
+    assert.ok(res.body.token);
+    assert.equal(res.body.user.login, 'ann_lee');
+    assert.equal(res.body.user.passwordHash, undefined);
+  });
+
+  it('accepts an email in the "login" field', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+    const res = await request('POST', '/auth/login', {
+      body: { login: 'ANN@EXAMPLE.COM', password: validUser.password },
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.email, 'ann@example.com');
+  });
+
+  it('still accepts the old { email, password } body', async () => {
     await request('POST', '/auth/register', { body: validUser });
     const res = await request('POST', '/auth/login', {
       body: { email: 'ANN@EXAMPLE.COM', password: validUser.password },
@@ -96,7 +171,33 @@ describe('POST /auth/login', () => {
 
     assert.equal(res.status, 200);
     assert.ok(res.body.token);
-    assert.equal(res.body.user.passwordHash, undefined);
+  });
+
+  it('lets an old user without a login sign in by email', async () => {
+    const { user } = await registerUser(request, { email: 'old@example.com' });
+    await User.updateOne({ _id: user._id }, { $unset: { login: 1 } });
+
+    const res = await request('POST', '/auth/login', {
+      body: { login: 'old@example.com', password: 'password123' },
+    });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.login, undefined);
+  });
+
+  it('answers the same 401 for a wrong password and an unknown login', async () => {
+    await request('POST', '/auth/register', { body: validUser });
+
+    const wrongPassword = await request('POST', '/auth/login', {
+      body: { login: validUser.login, password: 'wrong-password' },
+    });
+    const unknownLogin = await request('POST', '/auth/login', {
+      body: { login: 'nobody_here', password: validUser.password },
+    });
+
+    assert.equal(wrongPassword.status, 401);
+    assert.equal(unknownLogin.status, 401);
+    assert.deepEqual(wrongPassword.body, unknownLogin.body);
   });
 
   it('answers the same 401 for a wrong password and an unknown email', async () => {
@@ -115,8 +216,14 @@ describe('POST /auth/login', () => {
   });
 
   it('returns 400 when fields are missing', async () => {
-    const res = await request('POST', '/auth/login', { body: { email: 'a@b.com' } });
-    assert.equal(res.status, 400);
+    const noPassword = await request('POST', '/auth/login', { body: { email: 'a@b.com' } });
+    const noLogin = await request('POST', '/auth/login', { body: { password: 'password123' } });
+    const emptyLogin = await request('POST', '/auth/login', { body: { login: ' ', password: 'password123' } });
+
+    for (const res of [noPassword, noLogin, emptyLogin]) {
+      assert.equal(res.status, 400);
+      assert.ok(res.body.details.login);
+    }
   });
 });
 

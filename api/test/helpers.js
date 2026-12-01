@@ -76,6 +76,7 @@ export async function registerUser(request, overrides = {}) {
   userCounter += 1;
   const data = {
     email: `user${userCounter}@test.com`,
+    login: `user_${userCounter}`,
     password: 'password123',
     name: `User ${userCounter}`,
     ...overrides,

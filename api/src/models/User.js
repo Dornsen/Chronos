@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { DEFAULT_REGION, EMAIL_REGEX } from '../config/constants.js';
+import { DEFAULT_REGION, EMAIL_REGEX, LOGIN_REGEX } from '../config/constants.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -10,6 +10,17 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       match: [EMAIL_REGEX, 'Email is invalid'],
+    },
+    // Required on registration (checked in authService), not here: users created
+    // before logins existed have none. `sparse` lets many of them coexist
+    // under the unique index.
+    login: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+      match: [LOGIN_REGEX, 'Login must be 3-30 characters: latin letters, digits or _'],
     },
     // Never returned by default; select it explicitly on login.
     passwordHash: {

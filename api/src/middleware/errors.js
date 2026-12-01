@@ -20,10 +20,11 @@ function toResponse(err) {
     return { status: 400, body: { error: `Invalid value for "${err.path}"` } };
   }
 
-  // Unique index violation.
+  // Unique index violation (e.g. two registrations racing for the same login).
   if (err.code === 11000) {
     const field = Object.keys(err.keyPattern ?? {})[0] ?? 'field';
-    return { status: 409, body: { error: `${field} already exists` } };
+    const message = `${field} already exists`;
+    return { status: 409, body: { error: message, details: { [field]: message } } };
   }
 
   // Malformed JSON body and other body-parser errors.

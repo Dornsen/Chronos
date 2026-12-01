@@ -11,7 +11,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 72; // bcrypt ignores everything after 72 bytes
 const HOLIDAYS_COLOR = '#ef4444';
 
-// Compared against when the email is unknown, so login time does not reveal it.
+// Compared against when the user is unknown, so login time does not reveal it.
 const DUMMY_HASH = bcrypt.hashSync('chronos-dummy-password', BCRYPT_ROUNDS);
 
 export function signToken(userId) {
@@ -57,18 +57,38 @@ async function createDefaultCalendars(user) {
   ]);
 }
 
-export async function register({ email, password, name, region } = {}) {
+// The schema can't require login (old users have none), so new ones are checked here.
+function validateLoginPresent(login) {
+  if (typeof login !== 'string' || !login.trim()) {
+    throw badRequest('Validation failed', { login: 'Login is required' });
+  }
+}
+
+async function assertNotTaken(user) {
+  const [emailTaken, loginTaken] = await Promise.all([
+    User.exists({ email: user.email }),
+    User.exists({ login: user.login }),
+  ]);
+
+  const details = {};
+  if (emailTaken) details.email = 'Email is already registered';
+  if (loginTaken) details.login = 'Login is already taken';
+
+  if (emailTaken && loginTaken) throw conflict('Email and login are already taken', details);
+  if (emailTaken) throw conflict(details.email, details);
+  if (loginTaken) throw conflict(details.login, details);
+}
+
+export async function register({ email, login, password, name, region } = {}) {
+  validateLoginPresent(login);
   validatePassword(password);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  const user = new User({ email, passwordHash, name, region: region || DEFAULT_REGION });
+  const user = new User({ email, login, passwordHash, name, region: region || DEFAULT_REGION });
 
-  // Validates the fields before anything is written.
+  // Validates the fields (and lowercases email/login) before anything is written.
   await user.validate();
-
-  if (await User.exists({ email: user.email })) {
-    throw conflict('Email is already registered');
-  }
+  await assertNotTaken(user);
 
   await user.save();
 
@@ -86,15 +106,23 @@ export async function register({ email, password, name, region } = {}) {
   return { user, token: signToken(user._id) };
 }
 
-export async function login({ email, password } = {}) {
-  if (typeof email !== 'string' || typeof password !== 'string') {
-    throw badRequest('Validation failed', { email: 'Email and password are required' });
+/**
+ * `login` holds either a login or an email: logins never contain "@".
+ * The old `{ email, password }` body still works, so older clients keep logging in.
+ */
+export async function login({ login: identifier, email, password } = {}) {
+  const value = identifier ?? email;
+  if (typeof value !== 'string' || !value.trim() || typeof password !== 'string') {
+    throw badRequest('Validation failed', { login: 'Login (or email) and password are required' });
   }
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
+  const normalized = value.trim().toLowerCase();
+  const query = normalized.includes('@') ? { email: normalized } : { login: normalized };
+
+  const user = await User.findOne(query).select('+passwordHash');
   const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
 
-  if (!user || !matches) throw unauthorized('Invalid email or password');
+  if (!user || !matches) throw unauthorized('Invalid login or password');
 
   return { user, token: signToken(user._id) };
 }
