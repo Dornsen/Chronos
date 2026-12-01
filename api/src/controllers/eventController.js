@@ -29,3 +29,20 @@ export async function remove(req, res) {
   await eventService.deleteEvent(req.params.id, req.user._id);
   res.status(204).end();
 }
+
+// --- invitations ---
+
+export async function invite(req, res) {
+  const { event, emailSent } = await eventService.inviteToEvent(req.params.id, req.user, req.body);
+  res.status(201).json({ event, emailSent });
+}
+
+export async function removeInvitee(req, res) {
+  const event = await eventService.removeInvitee(req.params.id, req.user._id, req.params.email);
+  res.json({ event });
+}
+
+export async function answerInvitation(req, res) {
+  const event = await eventService.answerInvitation(req.params.id, req.user._id, req.body);
+  res.json({ event });
+}

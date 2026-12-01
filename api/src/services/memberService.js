@@ -6,6 +6,8 @@ import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
 import { getCalendarForUser } from './access.js';
 import { viewCalendar } from './calendarService.js';
+import { calendarSharedEmail } from './emails.js';
+import { sendMail } from './mailer.js';
 
 // "owner" is never given away: a calendar has exactly one, its creator.
 const SHAREABLE_ROLES = ['editor', 'viewer'];
@@ -32,11 +34,14 @@ async function reloadAndView(calendarId, userId) {
 }
 
 /**
- * Owner adds a registered user by email as editor or viewer (viewer by default).
+ * Owner adds a registered user by email as editor or viewer (viewer by default)
+ * and the user gets a letter about it.
  * The $ne condition makes "check + add" one atomic step,
  * so two parallel requests cannot add the same person twice.
+ * Returns { calendar, emailSent }.
  */
-export async function addMember(calendarId, userId, body) {
+export async function addMember(calendarId, owner, body) {
+  const userId = owner._id;
   const { calendar } = await getCalendarForUser(calendarId, userId, 'owner');
   assertShareable(calendar);
 
@@ -59,7 +64,9 @@ export async function addMember(calendarId, userId, body) {
     throw conflict('User is already a member', { email: 'This user is already a member' });
   }
 
-  return reloadAndView(calendar._id, userId);
+  const view = await reloadAndView(calendar._id, userId);
+  const emailSent = await sendMail(calendarSharedEmail({ to: user.email, calendar, owner, role }));
+  return { calendar: view, emailSent };
 }
 
 // Owner switches a member between editor and viewer.

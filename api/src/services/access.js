@@ -4,7 +4,15 @@ import { forbidden, notFound } from '../utils/errors.js';
 import { assertObjectId } from '../utils/validate.js';
 
 // Higher number = more rights. A role satisfies every requirement below it.
-const ROLE_RANK = Object.freeze({ viewer: 1, editor: 2, owner: 3 });
+// "invitee" (invited to one event, not a calendar member) has rank 0:
+// it passes no calendar role check, so an invitee can only read that event.
+const ROLE_RANK = Object.freeze({ invitee: 0, viewer: 1, editor: 2, owner: 3 });
+
+export const INVITEE = 'invitee';
+
+export function isInvitedUser(event, userId) {
+  return event.invitees.some((i) => i.user && String(i.user) === String(userId));
+}
 
 export function hasRole(role, minRole) {
   return (ROLE_RANK[role] ?? 0) >= ROLE_RANK[minRole];
@@ -35,14 +43,17 @@ export async function getCalendarForUser(calendarId, userId, minRole = 'viewer')
 
 /**
  * Loads an event together with its calendar and the user's role in it.
- * Not found and "not a member of its calendar" both give 404 Event not found.
+ * - calendar member: their calendar role;
+ * - invited to this event (any status, so a declined invitation can be re-accepted): "invitee";
+ * - anyone else, or no such event: 404 Event not found.
  */
 export async function getEventForUser(eventId, userId) {
   assertObjectId(eventId, 'event');
 
   const event = await Event.findById(eventId);
   const calendar = event ? await Calendar.findById(event.calendar) : null;
-  const role = calendar?.roleOf(userId) ?? null;
+  let role = calendar?.roleOf(userId) ?? null;
+  if (!role && calendar && isInvitedUser(event, userId)) role = INVITEE;
 
   if (!role) throw notFound('Event not found');
 

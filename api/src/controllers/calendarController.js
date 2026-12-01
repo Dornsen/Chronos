@@ -34,8 +34,8 @@ export async function remove(req, res) {
 // --- members ---
 
 export async function addMember(req, res) {
-  const calendar = await memberService.addMember(req.params.id, req.user._id, req.body);
-  res.status(201).json({ calendar });
+  const { calendar, emailSent } = await memberService.addMember(req.params.id, req.user, req.body);
+  res.status(201).json({ calendar, emailSent });
 }
 
 export async function changeMemberRole(req, res) {

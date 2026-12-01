@@ -1,10 +1,17 @@
 import { Calendar } from '../models/Calendar.js';
 import { Event } from '../models/Event.js';
-import { DEFAULT_ARRANGEMENT_MINUTES, EVENT_CATEGORIES, HEX_COLOR_REGEX } from '../config/constants.js';
-import { badRequest, notFound } from '../utils/errors.js';
+import { User } from '../models/User.js';
+import {
+  DEFAULT_ARRANGEMENT_MINUTES, EMAIL_REGEX, EVENT_CATEGORIES, HEX_COLOR_REGEX,
+} from '../config/constants.js';
+import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
 import { daysBetween, endOfUtcDay, parseDateTime, parseDay } from '../utils/dates.js';
-import { assertCanWriteEvents, getCalendarForUser, getEventForUser, hasRole } from './access.js';
+import {
+  INVITEE, assertCanWriteEvents, getCalendarForUser, getEventForUser, hasRole, isInvitedUser,
+} from './access.js';
+import { invitationEmail } from './emails.js';
+import { sendMail } from './mailer.js';
 import { currentAndNextYear, ensureHolidays, yearsBetween } from './holidayService.js';
 
 // Everything the client may send when creating or editing an event.
@@ -103,14 +110,16 @@ export function resolveDates({ category, input, prev = null }) {
  *   the event's own color -> the creator's eventColor in this calendar -> the calendar color;
  * - customColor: the event's own color or null (for the edit form);
  * - canEdit: may the current user change / delete it;
- * - canMarkDone: may the current user toggle "done" (tasks, any member).
+ * - canMarkDone: may the current user toggle "done" (tasks, any calendar member);
+ * - myInvitation: { status } if the current user is invited to this event, else null.
  * Expects creator to be populated with name.
  */
-function toView(event, calendar, role) {
+function toView(event, calendar, role, userId) {
   const json = event.toJSON();
   const creatorId = event.creator?._id ?? event.creator;
   const creatorMember = creatorId ? calendar.getMember(creatorId) : null;
   const writable = !calendar.isHolidays;
+  const invitation = event.invitees.find((i) => i.user && String(i.user) === String(userId));
 
   return {
     ...json,
@@ -119,13 +128,14 @@ function toView(event, calendar, role) {
     color: event.color ?? creatorMember?.eventColor ?? calendar.color,
     customColor: event.color ?? null,
     canEdit: writable && hasRole(role, 'editor'),
-    canMarkDone: writable && event.category === 'task',
+    canMarkDone: writable && event.category === 'task' && hasRole(role, 'viewer'),
+    myInvitation: invitation ? { status: invitation.status } : null,
   };
 }
 
-async function viewOne(event, calendar, role) {
+async function viewOne(event, calendar, role, userId) {
   await event.populate('creator', 'name');
-  return toView(event, calendar, role);
+  return toView(event, calendar, role, userId);
 }
 
 // ---------------------------------------------------------------------------
@@ -140,14 +150,15 @@ function parseList(value) {
 }
 
 /**
- * Which calendars a query looks at.
- * - ?calendars=id1,id2 -> exactly those (404 if any is not mine);
- * - nothing           -> all my calendars except the ones I hid.
- * Returns a Map id -> { calendar, role }.
+ * What a list / search query looks at.
+ * - ?calendars=id1,id2 -> exactly those calendars (404 if any is not mine);
+ * - nothing           -> all my calendars except the ones I hid,
+ *                        plus events of other calendars I'm invited to (not declined).
+ * Returns { calendars: Map id -> { calendar, role }, scope: Mongo filter }.
  */
-async function resolveCalendars(userId, calendarsParam) {
+async function resolveScope(userId, calendarsParam) {
   const ids = parseList(calendarsParam);
-  const result = new Map();
+  const calendars = new Map();
 
   if (ids) {
     if (ids.length === 0) throw badRequest('Validation failed', { calendars: 'List at least one calendar id' });
@@ -157,15 +168,29 @@ async function resolveCalendars(userId, calendarsParam) {
     const found = await Calendar.find({ _id: { $in: unique }, 'members.user': userId });
     if (found.length !== unique.length) throw notFound('Calendar not found');
 
-    for (const c of found) result.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
-    return result;
+    for (const c of found) calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
+    return { calendars, scope: { calendar: { $in: [...calendars.keys()] } } };
   }
 
   const all = await Calendar.find({ 'members.user': userId });
   for (const c of all) {
-    if (!c.getMember(userId).hidden) result.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
+    if (!c.getMember(userId).hidden) calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
   }
-  return result;
+
+  return {
+    calendars,
+    scope: {
+      $or: [
+        { calendar: { $in: [...calendars.keys()] } },
+        // Invitations from calendars I'm not a member of (members see those events anyway,
+        // and a calendar I hid stays hidden).
+        {
+          calendar: { $nin: all.map((c) => c._id) },
+          invitees: { $elemMatch: { user: userId, status: { $ne: 'declined' } } },
+        },
+      ],
+    },
+  };
 }
 
 const calendarDocs = (calendars) => [...calendars.values()].map((v) => v.calendar);
@@ -182,12 +207,23 @@ function parseCategories(value) {
   return list;
 }
 
-async function findAndShape(filter, calendars, { sort, limit }) {
+async function findAndShape(filter, calendars, userId, { sort, limit }) {
   const events = await Event.find(filter).sort(sort).limit(limit).populate('creator', 'name');
-  return events.map((e) => {
-    const { calendar, role } = calendars.get(String(e.calendar));
-    return toView(e, calendar, role);
-  });
+
+  // Events I'm invited to come from calendars that are not in the map yet.
+  const missing = [...new Set(events.map((e) => String(e.calendar)))].filter((id) => !calendars.has(id));
+  if (missing.length > 0) {
+    for (const c of await Calendar.find({ _id: { $in: missing } })) {
+      calendars.set(String(c._id), { calendar: c, role: INVITEE });
+    }
+  }
+
+  return events
+    .filter((e) => calendars.has(String(e.calendar))) // calendar deleted meanwhile
+    .map((e) => {
+      const { calendar, role } = calendars.get(String(e.calendar));
+      return toView(e, calendar, role, userId);
+    });
 }
 
 /**
@@ -209,17 +245,13 @@ export async function listEvents(userId, query) {
   if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
 
   const categories = parseCategories(query.categories);
-  const calendars = await resolveCalendars(userId, query.calendars);
+  const { calendars, scope } = await resolveScope(userId, query.calendars);
   await ensureHolidays(calendarDocs(calendars), yearsBetween(from, to));
 
-  const filter = {
-    calendar: { $in: [...calendars.keys()] },
-    start: { $lt: to },
-    end: { $gte: from },
-  };
+  const filter = { ...scope, start: { $lt: to }, end: { $gte: from } };
   if (categories) filter.category = { $in: categories };
 
-  return findAndShape(filter, calendars, { sort: { start: 1 }, limit: MAX_RANGE_RESULTS });
+  return findAndShape(filter, calendars, userId, { sort: { start: 1 }, limit: MAX_RANGE_RESULTS });
 }
 
 // Escapes regex special characters, so "c++" or "(x)" are searched literally.
@@ -236,23 +268,21 @@ export async function searchEvents(userId, query) {
   }
 
   const categories = parseCategories(query.categories);
-  const calendars = await resolveCalendars(userId, query.calendars);
+  const { calendars, scope } = await resolveScope(userId, query.calendars);
   // Search has no date range: make sure at least this and next year's holidays exist.
   await ensureHolidays(calendarDocs(calendars), currentAndNextYear());
   const pattern = new RegExp(escapeRegex(q), 'i');
 
-  const filter = {
-    calendar: { $in: [...calendars.keys()] },
-    $or: [{ name: pattern }, { description: pattern }],
-  };
+  // $and: both the scope and the text match use $or.
+  const filter = { $and: [scope, { $or: [{ name: pattern }, { description: pattern }] }] };
   if (categories) filter.category = { $in: categories };
 
-  return findAndShape(filter, calendars, { sort: { start: 1 }, limit: MAX_SEARCH_RESULTS });
+  return findAndShape(filter, calendars, userId, { sort: { start: 1 }, limit: MAX_SEARCH_RESULTS });
 }
 
 export async function getEvent(eventId, userId) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
-  return viewOne(event, calendar, role);
+  return viewOne(event, calendar, role, userId);
 }
 
 // ---------------------------------------------------------------------------
@@ -287,16 +317,18 @@ export async function createEvent(userId, body) {
   const dates = resolveDates({ category: fields.category, input: fields });
 
   const event = await Event.create({ ...fields, ...dates, creator: userId });
-  return viewOne(event, calendar, role);
+  return viewOne(event, calendar, role, userId);
 }
 
 /**
+ * - invitee: nothing here (answers via PATCH /events/:id/invitation);
  * - viewer: may only toggle `done` on a task;
  * - editor / owner: any field, any event of the calendar;
  * - moving to another calendar: editor+ in both calendars.
  */
 export async function updateEvent(eventId, userId, body) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
+  if (role === INVITEE) throw forbidden('Invited users cannot change the event');
 
   const fields = pickFields(body, EVENT_FIELDS);
   const keys = Object.keys(fields);
@@ -333,11 +365,111 @@ export async function updateEvent(eventId, userId, body) {
 
   event.set(fields);
   await event.save();
-  return viewOne(event, targetCalendar, targetRole);
+  return viewOne(event, targetCalendar, targetRole, userId);
 }
 
 export async function deleteEvent(eventId, userId) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
   assertCanWriteEvents(calendar, role);
   await event.deleteOne();
+}
+
+// ---------------------------------------------------------------------------
+// Invitations
+// ---------------------------------------------------------------------------
+
+const MAX_INVITEES = 50;
+const ANSWERS = ['accepted', 'declined'];
+
+function normalizeEmail(email) {
+  if (typeof email !== 'string' || !EMAIL_REGEX.test(email.trim())) {
+    throw badRequest('Validation failed', { email: 'A valid email is required' });
+  }
+  return email.trim().toLowerCase();
+}
+
+// Re-reads the event after an atomic update.
+async function reloadAndView(eventId, calendar, role, userId) {
+  const event = await Event.findById(eventId);
+  if (!event) throw notFound('Event not found'); // deleted meanwhile
+  return viewOne(event, calendar, role, userId);
+}
+
+/**
+ * editor+ invites anyone by email; a letter is sent.
+ * Not registered yet: the invitation waits as "pending" and is linked on sign-up.
+ * Returns { event, emailSent }.
+ */
+export async function inviteToEvent(eventId, user, body) {
+  const { event, calendar, role } = await getEventForUser(eventId, user._id);
+  assertCanWriteEvents(calendar, role);
+
+  const { email: rawEmail } = pickFields(body, ['email']);
+  const email = normalizeEmail(rawEmail);
+
+  const invitedUser = await User.findOne({ email });
+  if (invitedUser && calendar.getMember(invitedUser._id)) {
+    throw conflict('This user is a member of the calendar and already sees the event', {
+      email: 'Already a member of this calendar',
+    });
+  }
+  if (event.invitees.length >= MAX_INVITEES) {
+    throw badRequest('Validation failed', { email: `At most ${MAX_INVITEES} invitees per event` });
+  }
+
+  // Check + add in one step: two parallel invites of the same email add it once.
+  const { matchedCount } = await Event.updateOne(
+    { _id: event._id, 'invitees.email': { $ne: email } },
+    { $push: { invitees: { email, user: invitedUser?._id ?? null, status: 'pending' } } },
+  );
+  if (matchedCount === 0) {
+    throw conflict('Already invited', { email: 'This email is already invited' });
+  }
+
+  const view = await reloadAndView(event._id, calendar, role, user._id);
+  const emailSent = await sendMail(invitationEmail({
+    to: email, event, inviter: user, registered: Boolean(invitedUser),
+  }));
+  return { event: view, emailSent };
+}
+
+// editor+ withdraws an invitation.
+export async function removeInvitee(eventId, userId, rawEmail) {
+  const { event, calendar, role } = await getEventForUser(eventId, userId);
+  assertCanWriteEvents(calendar, role);
+
+  const email = normalizeEmail(rawEmail);
+  if (!event.invitees.some((i) => i.email === email)) throw notFound('Invitation not found');
+
+  await Event.updateOne({ _id: event._id }, { $pull: { invitees: { email } } });
+  return reloadAndView(event._id, calendar, role, userId);
+}
+
+// The invited user accepts or declines (and may change their mind later).
+export async function answerInvitation(eventId, userId, body) {
+  const { event, calendar, role } = await getEventForUser(eventId, userId);
+
+  const { status } = pickFields(body, ['status']);
+  if (!ANSWERS.includes(status)) {
+    throw badRequest('Validation failed', { status: `Status must be one of: ${ANSWERS.join(', ')}` });
+  }
+  if (!isInvitedUser(event, userId)) throw notFound('Invitation not found');
+
+  await Event.updateOne(
+    { _id: event._id, 'invitees.user': userId },
+    { $set: { 'invitees.$.status': status } },
+  );
+  return reloadAndView(event._id, calendar, role, userId);
+}
+
+/**
+ * A new user signs up: invitations sent to their email before they had an account
+ * now point to them, so the events show up right away.
+ */
+export async function linkInvitationsToUser(user) {
+  await Event.updateMany(
+    { invitees: { $elemMatch: { email: user.email, user: null } } },
+    { $set: { 'invitees.$[i].user': user._id } },
+    { arrayFilters: [{ 'i.email': user.email, 'i.user': null }] },
+  );
 }

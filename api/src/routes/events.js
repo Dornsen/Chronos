@@ -15,4 +15,9 @@ router.get('/:id', eventController.getOne);
 router.patch('/:id', eventController.update);
 router.delete('/:id', eventController.remove);
 
+// Invitations by email.
+router.post('/:id/invitees', eventController.invite);
+router.delete('/:id/invitees/:email', eventController.removeInvitee);
+router.patch('/:id/invitation', eventController.answerInvitation);
+
 export default router;

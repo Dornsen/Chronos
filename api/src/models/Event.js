@@ -80,6 +80,10 @@ const eventSchema = new mongoose.Schema(
 // (The search bar matches substrings with a regex, so there is no text index.)
 eventSchema.index({ calendar: 1, start: 1, end: 1 });
 
+// "Events I'm invited to" (lists) and "invitations sent to this email" (linking on sign-up).
+eventSchema.index({ 'invitees.user': 1 });
+eventSchema.index({ 'invitees.email': 1 });
+
 // A holiday appears in a calendar once, even if two requests sync it at the same time.
 // Partial: ordinary events have no holidayKey and are not in this index at all.
 eventSchema.index(

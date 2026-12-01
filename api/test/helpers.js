@@ -4,6 +4,9 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { resetHolidayState } from '../src/services/holidayService.js';
+import { outbox } from '../src/services/mailer.js';
+
+export { outbox };
 
 /**
  * A fake Nager.Date: tests never call the real API.
@@ -75,6 +78,8 @@ export async function startTestServer() {
   await once(nager, 'listening');
   env.nagerBaseUrl = `http://127.0.0.1:${nager.address().port}`;
   env.holidaysTimeoutMs = 1000;
+  // Even if api/.env has real SMTP settings, tests never send letters: they land in `outbox`.
+  env.smtp = { host: '', port: 587, secure: false, user: '', pass: '' };
 
   const server = createApp().listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -97,6 +102,7 @@ export async function clearDb() {
   await Promise.all(collections.map((c) => c.deleteMany({})));
   fakeNager.reset();
   resetHolidayState();
+  outbox.length = 0;
 }
 
 /**

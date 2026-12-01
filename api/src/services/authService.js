@@ -6,6 +6,7 @@ import { User } from '../models/User.js';
 import { Calendar } from '../models/Calendar.js';
 import { badRequest, conflict, unauthorized } from '../utils/errors.js';
 import { currentAndNextYear, ensureHolidays, isCountrySupported } from './holidayService.js';
+import { linkInvitationsToUser } from './eventService.js';
 
 const BCRYPT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 8;
@@ -119,6 +120,14 @@ export async function register({ email, login, password, name, region } = {}) {
   // Fill this and next year right away. Never throws: if the holidays API is down,
   // the user is registered anyway and GET /events fills them in later.
   await ensureHolidays([holidaysCalendar], currentAndNextYear());
+
+  // Invitations sent to this email before the account existed. Not critical for
+  // signing up, so a failure here is only logged.
+  try {
+    await linkInvitationsToUser(user);
+  } catch (err) {
+    console.error('Linking invitations failed:', err);
+  }
 
   return { user, token: signToken(user._id) };
 }
