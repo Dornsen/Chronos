@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 import "../styles/auth.css";
+import AuthArt from "../components/AuthArt";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 
 // Дані інвайту. Поки немає ендпоінта — null (звичайна реєстрація).
@@ -21,6 +22,7 @@ export default function Register() {
   return (
     <main className="auth">
       <section className="auth__hero">
+        <AuthArt />
         <div className="auth__intro">
           <h1 className="auth__title">
             <span className="auth__title-accent">Time,</span>

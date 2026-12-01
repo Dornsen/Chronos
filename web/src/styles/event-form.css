@@ -1,1 +1,67 @@
-/* New event: .event-form, .event-form__header, .event-form__form, .event-form__error; uses .field, .checkbox, .button */
+.event-form { width: 100%; max-width: 760px; padding-bottom: var(--space-10); }
+
+.event-form__header { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: var(--space-2) 0 var(--space-8); }
+.event-form__header a { color: var(--c-mute); text-decoration: none; font-size: var(--fs-xs); letter-spacing: 0.04em; }
+.event-form__header a:hover { color: var(--c-fg); }
+.event-form__header h1 {
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: var(--fs-3xl); line-height: 1; letter-spacing: var(--ls-display);
+}
+
+/* 2-column grid */
+.event-form__form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-5);
+  align-items: start;
+}
+.event-form__form > * { grid-column: 1 / -1; }
+.event-form__form > .field:has(#calendar),
+.event-form__form > .field:has(#category),
+.event-form__form > .field:has(#start),
+.event-form__form > .field:has(#end) { grid-column: auto; }
+.event-form__form > .field:has(#start):last-of-type { grid-column: 1 / -1; }
+.event-form__form > .button { justify-self: end; grid-column: 1 / -1; min-width: 170px; margin-top: var(--space-3); }
+.event-form__form #category { text-transform: capitalize; }
+.event-form__error { grid-column: 1 / -1; }
+
+/* ---------- react-datepicker ---------- */
+
+.event-form .date-field, .event-form .date-field .react-datepicker__input-container { display: block; width: 100%; }
+.event-form .react-datepicker-popper { z-index: 40; }
+.event-form .react-datepicker {
+  font-family: var(--font-ui); font-size: var(--fs-xs);
+  background: var(--c-bg); color: var(--c-fg);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 28%, transparent); border-radius: 0;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+  display: flex;
+}
+.event-form .react-datepicker__triangle { display: none; }
+.event-form .react-datepicker__header {
+  background: transparent; border-bottom: 1px solid var(--c-line); border-radius: 0 !important; padding-top: 10px;
+}
+.event-form .react-datepicker__current-month, .event-form .react-datepicker-time__header {
+  color: var(--c-fg); font-family: var(--font-display); font-weight: 400; font-size: var(--fs-md); letter-spacing: -0.01em;
+}
+.event-form .react-datepicker__day-name {
+  color: var(--c-mute); font-size: 11px; letter-spacing: var(--ls-caps); text-transform: uppercase;
+}
+.event-form .react-datepicker__day-name, .event-form .react-datepicker__day { width: 2.1rem; line-height: 2.1rem; margin: 2px; }
+.event-form .react-datepicker__day { color: var(--c-fg); border-radius: 0 !important; }
+.event-form .react-datepicker__day:hover { background: color-mix(in srgb, var(--c-fg) 10%, transparent); }
+.event-form .react-datepicker__day--outside-month { color: var(--c-faint); }
+.event-form .react-datepicker__day--today { font-weight: 400; outline: 1px solid color-mix(in srgb, var(--c-fg) 40%, transparent); }
+.event-form .react-datepicker__day--selected, .event-form .react-datepicker__day--keyboard-selected,
+.event-form .react-datepicker__day--selected:hover { background: var(--c-accent) !important; color: var(--c-on-accent) !important; }
+.event-form .react-datepicker__navigation-icon::before { border-color: var(--c-mute); }
+.event-form .react-datepicker__navigation:hover .react-datepicker__navigation-icon::before { border-color: var(--c-fg); }
+.event-form .react-datepicker__time-container { border-left: 1px solid var(--c-line); }
+.event-form .react-datepicker__time-container .react-datepicker__time { background: transparent; border-radius: 0; }
+.event-form .react-datepicker__time-list-item { color: var(--c-fg); }
+.event-form .react-datepicker__time-list-item:hover { background: color-mix(in srgb, var(--c-fg) 10%, transparent) !important; }
+.event-form .react-datepicker__time-list-item--selected { background: var(--c-accent) !important; color: var(--c-on-accent) !important; }
+.event-form .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box { width: 90px; }
+
+@media (max-width: 640px) {
+  .event-form__form { grid-template-columns: 1fr; }
+  .event-form__form > .field { grid-column: 1 / -1 !important; }
+  .event-form__form > .button { justify-self: stretch; }
+}

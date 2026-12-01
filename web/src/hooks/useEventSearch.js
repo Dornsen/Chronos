@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { searchEvents } from "../api/events";
 import { useAuth } from "../context/AuthContext";
 import { buildSearchParams } from "../utils/eventPayload";
 import { useCalendars } from "./useCalendars";
+import { useTransitionNavigate } from "./useTransitionNavigate";
 
 const DEBOUNCE_MS = 250;
 
@@ -12,7 +12,7 @@ const TEXT_FIELDS = ["INPUT", "TEXTAREA", "SELECT"];
 
 export function useEventSearch() {
   const { token } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useTransitionNavigate();
   const { calendars } = useCalendars();
 
   const [isOpen, setIsOpen] = useState(false);

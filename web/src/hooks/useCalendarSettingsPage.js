@@ -1,15 +1,16 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { useCalendar } from "./useCalendar";
 import { useCalendars } from "./useCalendars";
+import { useTransitionNavigate } from "./useTransitionNavigate";
 
 // Все, що потрібно сторінці налаштувань: список календарів (сайдбар),
 // вибраний календар і дії над ним.
 export function useCalendarSettingsPage() {
   const { id } = useParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useTransitionNavigate();
 
   const list = useCalendars();
   const current = useCalendar(id, { onChanged: list.reload });

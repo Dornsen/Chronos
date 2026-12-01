@@ -2,7 +2,7 @@ export function calendarTag(calendar) {
   if (calendar.isMain) return "Main";
   if (calendar.isHolidays) return "National";
   if (calendar.hidden) return "Hidden";
-  if (calendar.members.length > 1) return `${calendar.members.length} people`;
+  if (calendar.members?.length > 1) return `${calendar.members.length} people`;
   return "";
 }
 

@@ -1,0 +1,44 @@
+/* Buttons, search field and avatar trigger shared by both headers */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: var(--control-h); padding: 0 var(--space-4);
+  border: 1px solid transparent; border-radius: var(--radius-0);
+  font-size: var(--fs-xs); letter-spacing: 0.04em; text-decoration: none;
+  cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn--accent { background: var(--c-accent); color: var(--c-on-accent); font-weight: 500; }
+.btn--accent:hover { filter: brightness(1.05); }
+.btn--outline { border-color: var(--c-line); color: var(--c-fg); background: transparent; border-color: color-mix(in srgb, var(--c-fg) 30%, transparent); }
+.btn--outline:hover { border-color: var(--c-mute); }
+
+.hsearch { position: relative; display: flex; align-items: center; margin-left: var(--space-2); }
+.hsearch__icon { position: absolute; left: 12px; width: 14px; height: 14px; color: var(--c-mute); pointer-events: none; }
+.hsearch__input {
+  width: clamp(140px, 14vw, 200px); height: var(--control-h);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 20%, transparent); border-radius: 0;
+  background: transparent; color: var(--c-fg);
+  font: inherit; font-size: var(--fs-xs); padding: 0 32px 0 34px;
+}
+.hsearch__input::placeholder { color: var(--c-mute); }
+.hsearch__kbd {
+  position: absolute; right: 10px; font: inherit; font-size: var(--fs-xs); color: var(--c-mute);
+  pointer-events: none;
+}
+.hsearch__input:focus + .hsearch__kbd { display: none; }
+
+.avatar {
+  width: var(--control-h); height: var(--control-h); border-radius: var(--radius-dot);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 35%, transparent);
+  background: transparent; cursor: pointer; font-size: var(--fs-xs); font-weight: 500;
+}
+.avatar { display: grid; place-items: center; }
+.account__trigger {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: 0; border: 0; background: transparent; color: var(--c-fg); cursor: pointer;
+}
+.account__burger { font-size: 20px; line-height: 1; color: var(--c-mute); }
+.account__trigger:hover .avatar { border-color: var(--c-fg); }
+.account__trigger:hover .account__burger { color: var(--c-fg); }

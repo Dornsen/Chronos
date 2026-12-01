@@ -1,0 +1,204 @@
+/*
+ * Design tokens. Default theme: graphite (dark); paper when the OS is light and no theme is set.
+ * Themes switch via data-theme on <html> or any container.
+ * Text pairs meet WCAG AA 4.5:1; --c-faint is for large numbers only (3:1).
+ */
+
+
+
+:root {
+  /* ---------- type ---------- */
+  --font-display: 'Archivo Black', 'Arial Black', sans-serif; /* week numbers, titles */
+  --font-ui: 'JetBrains Mono', ui-monospace, monospace;       /* everything else */
+
+  --fs-xs: 12px;   /* minimum size for any text */
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 18px;
+  --fs-xl: 28px;   /* page title, e.g. "November 2026" */
+  --fs-2xl: 40px;  /* day numbers in week view */
+  --fs-3xl: 54px;  /* week numbers in month view */
+  --fs-hero: 260px;/* blurred background word "now" */
+
+  --lh-tight: 0.95;
+  --lh-base: 1.5;
+  --ls-caps: 0.12em; /* small caps labels: MON, TUE, PAST, PRESENT */
+  --ls-display: -0.03em;
+
+  /* ---------- spacing (4px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ---------- sizes ---------- */
+  --tap-min: 24px;     /* WCAG 2.2 minimum target */
+  --control-h: 40px;   /* buttons, inputs */
+  --row-month: 104px;  /* one week row in month view */
+  --hour-h: 42px;      /* one hour in week view */
+  --wk-col: 118px;     /* week number column */
+
+  /* square corners, except dots */
+  --radius-0: 0;
+  --radius-dot: 50%;
+
+  /* ---------- effects ---------- */
+  --blur-step: 2.4px;       /* per week of distance; numbers only */
+  --grain-opacity: 0.16;
+  --grain-blend: screen;
+  --focus-ring: 2px solid var(--c-accent);
+  --focus-offset: 2px;
+
+  /* ---------- motion ---------- */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --dur-fast: 200ms;
+  --dur-base: 450ms;
+
+  /* ---------- event marks ---------- */
+  --mark-size: 8px;
+  /* task = square, arrangement = circle, reminder = diamond (square rotated 45deg) */
+}
+
+/* ---------- THEMES ---------- */
+
+/* Graphite & Blush: default */
+:root,
+[data-theme='graphite'] {
+  --c-bg: #1B1A1C;
+  --c-fg: #F1EEF2;
+  --c-mute: #BDB8BE;
+  --c-faint: #77727A;
+  --c-line: rgba(241, 238, 242, 0.10);
+  --c-accent: #F4C8EC;
+  --c-on-accent: #1B1A1C;
+  --c-paper: #D9D6D8;   /* event preview card */
+  --c-on-paper: #1B1A1C;
+  --cal-1: #F4C8EC;  --cal-2: #B9A6F5;  --cal-3: #F5B999;  --cal-4: #A8E6CF;  --cal-5: #F0707A;
+  --grain-blend: screen;
+  color-scheme: dark;
+}
+
+/* Paper & Cobalt: light pair of the default */
+[data-theme='paper'] {
+  --c-bg: #ECE9E3;
+  --c-fg: #1B1A1C;
+  --c-mute: #57535A;
+  --c-faint: #87827E;
+  --c-line: rgba(0, 0, 0, 0.12);
+  --c-accent: #2F3BFF;
+  --c-on-accent: #FFFFFF;
+  --c-paper: #1B1A1C;
+  --c-on-paper: #ECE9E3;
+  --cal-1: #2F3BFF;  --cal-2: #C2185B;  --cal-3: #B35400;  --cal-4: #1E7A4F;  --cal-5: #57535A;
+  --grain-blend: multiply;
+  --grain-opacity: 0.22;
+  color-scheme: light;
+}
+
+/* follow the OS when no theme is chosen */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --c-bg: #ECE9E3;
+    --c-fg: #1B1A1C;
+    --c-mute: #57535A;
+    --c-faint: #87827E;
+    --c-line: rgba(0, 0, 0, 0.12);
+    --c-accent: #2F3BFF;
+    --c-on-accent: #FFFFFF;
+    --c-paper: #1B1A1C;
+    --c-on-paper: #ECE9E3;
+    --cal-1: #2F3BFF;  --cal-2: #C2185B;  --cal-3: #B35400;  --cal-4: #1E7A4F;  --cal-5: #57535A;
+    --grain-blend: multiply;
+    --grain-opacity: 0.22;
+    color-scheme: light;
+  }
+}
+
+[data-theme='uv'] {
+  --c-bg: #18161D;
+  --c-fg: #F0EEF4;
+  --c-mute: #BAB5C6;
+  --c-faint: #6F6A7C;
+  --c-line: rgba(240, 238, 244, 0.10);
+  --c-accent: #A98BFF;
+  --c-on-accent: #18161D;
+  --c-paper: #E4E1EA;
+  --c-on-paper: #18161D;
+  --cal-1: #A98BFF;  --cal-2: #FF8FD1;  --cal-3: #7FE0FF;  --cal-4: #F6E38A;  --cal-5: #F0707A;
+  --grain-blend: screen;
+  color-scheme: dark;
+}
+
+[data-theme='bone'] {
+  --c-bg: #F1EEE8;
+  --c-fg: #141414;
+  --c-mute: #55514D;
+  --c-faint: #8A857F;
+  --c-line: rgba(0, 0, 0, 0.12);
+  --c-accent: #141414;
+  --c-on-accent: #F1EEE8;
+  --c-paper: #141414;
+  --c-on-paper: #F1EEE8;
+  --cal-1: #141414;  --cal-2: #55514D;  --cal-3: #B5502E;  --cal-4: #3E6B8A;  --cal-5: #8A857F;
+  --grain-blend: multiply;
+  --grain-opacity: 0.22;
+  color-scheme: light;
+}
+
+[data-theme='speechless'] {
+  --c-bg: #1F1F1F;
+  --c-fg: #FFFDF4;
+  --c-mute: #B9C3D3;
+  --c-faint: #626A78;
+  --c-line: rgba(255, 253, 244, 0.10);
+  --c-accent: #9EB4D3;
+  --c-on-accent: #1F1F1F;
+  --c-paper: #FFFDF4;
+  --c-on-paper: #1F1F1F;
+  --cal-1: #9EB4D3;  --cal-2: #FFFDF4;  --cal-3: #E8B4A0;  --cal-4: #B7D3B0;  --cal-5: #F0707A;
+  --grain-blend: screen;
+  color-scheme: dark;
+}
+
+/* lilac fails on mint for small text → --c-accent-text */
+[data-theme='mint'] {
+  --c-bg: #DDEFE8;
+  --c-fg: #1F2B33;
+  --c-mute: #4C5E66;
+  --c-faint: #6F8A82;
+  --c-line: rgba(0, 0, 0, 0.12);
+  --c-accent: #B9A6E8;
+  --c-on-accent: #241B3A;
+  --c-accent-text: #5B3FA6;
+  --c-paper: #FFFFFF;
+  --c-on-paper: #241B3A;
+  --cal-1: #7A5CC8;  --cal-2: #2F8F7A;  --cal-3: #C2185B;  --cal-4: #B35400;  --cal-5: #4C5E66;
+  --grain-blend: multiply;
+  --grain-opacity: 0.22;
+  color-scheme: light;
+}
+
+/* accent for small text; defaults to --c-accent */
+:root { --c-accent-text: var(--c-accent); }
+[data-theme='mint'] { --c-accent-text: #5B3FA6; }
+
+/* ---------- base ---------- */
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-fg);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* prefers-reduced-motion: see pages/calendar/transitions.css */

@@ -1,1 +1,28 @@
-/* App header: .app, .app-header, .app-header__logo, __nav, __nav-link (NavLink дає .active), __search, __search-input, __search-hint, __new, __user, __avatar, __menu-button, __menu, __menu-user, __menu-name, __menu-email, __menu-item */
+.app--form { overflow: visible; }
+
+.app-header {
+  position: relative; z-index: 30;
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
+  min-height: 88px; padding: var(--space-6) 0;
+  view-transition-name: topbar;
+}
+
+.app-header__logo {
+  display: inline-flex; align-items: center; gap: var(--space-2); margin-right: auto;
+  min-height: var(--tap-min);
+  color: var(--c-accent-text); text-decoration: none; font-size: var(--fs-sm); letter-spacing: 0.06em;
+}
+.app-header__logo:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.app-header > .hsearch { margin-left: var(--space-2); }
+.app-header > .hsearch .hsearch__input { width: 200px; }
+
+@media (max-width: 760px) {
+  .app-header { row-gap: var(--space-3); padding: var(--space-4) 0; }
+  .app-header::after { content: ""; order: 3; flex-basis: 100%; height: 0; }
+  .app-header__logo { order: 1; }
+  .app-header__user { order: 2; }
+  .app-header__new { order: 5; }
+  .app-header > .hsearch { order: 4; flex: 1 1 0; min-width: 0; margin-left: 0; }
+  .app-header > .hsearch .hsearch__input { width: 100%; }
+}

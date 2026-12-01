@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import "../styles/profile-panel.css";
@@ -34,23 +34,33 @@ const TOGGLES = [
   },
 ];
 
-export default function ProfilePanel({ user, appearance, onClose, onLogout }) {
+export default function ProfilePanel({ user, appearance, onClose, onLogout, themeTitle = "App theme" }) {
   const { settings, activeTheme, update } = appearance;
+
+  // Unmount after the exit animation.
+  const [closing, setClosing] = useState(false);
+  const timer = useRef(null);
+  const requestClose = useCallback(() => {
+    if (timer.current) return;
+    setClosing(true);
+    timer.current = setTimeout(onClose, 220);
+  }, [onClose]);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") requestClose();
     }
     document.addEventListener("keydown", onKeyDown);
 
     return () => {
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [onClose]);
+  }, [requestClose]);
 
   return (
-    <div className="profile-panel">
-      <div className="profile-panel__backdrop" onClick={onClose} />
+    <div className={`profile-panel${closing ? " is-closing" : ""}`}>
+      <div className="profile-panel__backdrop" onClick={requestClose} />
 
       <aside
         className="profile-panel__drawer"
@@ -72,7 +82,7 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout }) {
             className="profile-panel__close"
             type="button"
             aria-label="Close"
-            onClick={onClose}
+            onClick={requestClose}
             autoFocus
           >
             ×
@@ -95,7 +105,7 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout }) {
 
         <section className="profile-panel__section">
           <p className="profile-panel__eyebrow">Appearance</p>
-          <h2 className="profile-panel__subtitle">App theme</h2>
+          <h2 className="profile-panel__subtitle">{themeTitle}</h2>
 
           <div className="theme-grid">
             {THEMES.map((theme) => (
@@ -104,7 +114,7 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout }) {
                 className="theme-card"
                 type="button"
                 aria-pressed={theme.id === activeTheme}
-                onClick={() => update({ theme: theme.id })}
+                onClick={() => update({ theme: theme.id, followSystem: false })}
                 style={{
                   "--card-bg": theme.card,
                   "--card-box": theme.box,

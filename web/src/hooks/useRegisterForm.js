@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { DEFAULT_REGION } from "../utils/constants";
 import { validateRegister } from "../utils/formValidation";
 import { useForm } from "./useForm";
+import { useTransitionNavigate } from "./useTransitionNavigate";
 
 export function useRegisterForm({ invite = null } = {}) {
   const { register } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useTransitionNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm({

@@ -1,41 +1,21 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import "../styles/calendars.css";
-import CalendarCreateForm from "../components/CalendarCreateForm";
 import { useCalendars } from "../hooks/useCalendars";
 import { calendarTag } from "../utils/calendars";
 
 export default function Calendars() {
-  const navigate = useNavigate();
-  const { calendars, loading, error, create, reload } = useCalendars();
-  const [creating, setCreating] = useState(false);
-
-  async function handleCreate(body) {
-    const calendar = await create(body);
-    navigate(`/calendars/${calendar._id}`);
-  }
+  const { calendars, loading, error, reload } = useCalendars();
 
   return (
     <main className="calendars">
       <header className="calendars__header">
         <h1>My calendars</h1>
 
-        <button
-          className="button"
-          type="button"
-          aria-expanded={creating}
-          onClick={() => setCreating((value) => !value)}
-        >
-          {creating ? "Cancel" : "+ New calendar"}
-        </button>
+        <Link className="btn btn--outline" to="/calendars/new">
+          + new calendar
+        </Link>
       </header>
-
-      {creating && (
-        <section className="calendars__create">
-          <CalendarCreateForm onCreate={handleCreate} />
-        </section>
-      )}
 
       {loading && <p>Loading...</p>}
 
@@ -49,7 +29,7 @@ export default function Calendars() {
       )}
 
       {!loading && !error && calendars.length === 0 && (
-        <p>No calendars yet. Create your first one with “+ New calendar”.</p>
+        <p>No calendars yet. Create your first one with “+ new calendar”.</p>
       )}
 
       <ul className="calendars__list">

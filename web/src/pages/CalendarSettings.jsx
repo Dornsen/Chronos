@@ -47,7 +47,7 @@ export default function CalendarSettings() {
             <header className="calendar-settings__header">
               <h1 className="calendar-settings__title">{calendar.name}</h1>
 
-              {calendar.members.length > 1 && (
+              {calendar.members?.length > 1 && (
                 <span className="calendar-settings__badge">
                   Shared · {calendar.members.length}
                 </span>

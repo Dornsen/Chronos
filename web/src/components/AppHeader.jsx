@@ -1,12 +1,15 @@
 import { useCallback, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import "../styles/app-header.css";
+import Enso from "./Enso";
 import ProfilePanel from "./ProfilePanel";
+import { SearchBox } from "./calendar/HeaderParts";
 import { useAuth } from "../context/AuthContext";
 import { useAppearance } from "../hooks/useAppearance";
+import { getInitials } from "../utils/calendars";
 
-export default function AppHeader({ query, onQueryChange, onSearchFocus }) {
+export default function AppHeader() {
   const { user, logout } = useAuth();
   const appearance = useAppearance();
   const [panelOpen, setPanelOpen] = useState(false);
@@ -16,51 +19,27 @@ export default function AppHeader({ query, onQueryChange, onSearchFocus }) {
   return (
     <header className="app-header">
       <Link className="app-header__logo" to="/">
+        <Enso size={18} className="app-header__enso" />
         chronos/
       </Link>
 
-      <nav className="app-header__nav" aria-label="Calendar view">
-        <NavLink className="app-header__nav-link" to="/week">
-          Week
-        </NavLink>
-        <NavLink className="app-header__nav-link" to="/month">
-          Month
-        </NavLink>
-        <NavLink className="app-header__nav-link" to="/year">
-          Year
-        </NavLink>
-      </nav>
+      <SearchBox />
 
-      <div className="app-header__search">
-        <input
-          className="app-header__search-input"
-          type="search"
-          placeholder="Search events"
-          aria-label="Search events"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onFocus={onSearchFocus}
-        />
-        <kbd className="app-header__search-hint" aria-hidden="true">
-          /
-        </kbd>
-      </div>
-
-      <Link className="button app-header__new" to="/events/new">
-        + New event
+      <Link className="btn btn--accent app-header__new" to="/events/new">
+        + new event
       </Link>
 
       <div className="app-header__user">
         <button
-          className="app-header__menu-button"
+          className="account__trigger app-header__menu-button"
           type="button"
           aria-label="Open profile"
           aria-haspopup="dialog"
           aria-expanded={panelOpen}
           onClick={() => setPanelOpen(true)}
         >
-          ≡
+          <span className="avatar">{user ? getInitials(user.name) : ""}</span>
+          <span className="account__burger" aria-hidden="true">≡</span>
         </button>
 
         {panelOpen && (

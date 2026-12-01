@@ -1,0 +1,88 @@
+/* View transitions. lib/transitions.js sets html[data-nav].
+   Header = `topbar` layer, content = `stage`. */
+
+/* separate layer → z-index keeps header menus above the content */
+.topbar { view-transition-name: topbar; position: relative; z-index: 30; }
+.stage, .home { view-transition-name: stage; }
+/* form and auth pages */
+.app--form > :is(main, .calendar-settings), .auth { view-transition-name: stage; }
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 360ms;
+}
+
+/* paging */
+html[data-nav="next"]::view-transition-old(stage) { animation: 300ms var(--ease) both vt-out-left; }
+html[data-nav="next"]::view-transition-new(stage) { animation: 420ms var(--ease) both vt-in-right; }
+html[data-nav="prev"]::view-transition-old(stage) { animation: 300ms var(--ease) both vt-out-right; }
+html[data-nav="prev"]::view-transition-new(stage) { animation: 420ms var(--ease) both vt-in-left; }
+
+/* week / month / year */
+html[data-nav="view"]::view-transition-old(stage) { animation: 240ms ease both vt-blur-out; }
+html[data-nav="view"]::view-transition-new(stage) { animation: 460ms var(--ease) both vt-focus-in; }
+
+/* between pages */
+html[data-nav="page"]::view-transition-old(stage) { animation: 180ms ease-out both vt-fade-out; }
+html[data-nav="page"]::view-transition-new(stage) { animation: 340ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both vt-rise-in; }
+
+@keyframes vt-out-left { to { opacity: 0; transform: translateX(-48px); filter: blur(6px); } }
+@keyframes vt-out-right { to { opacity: 0; transform: translateX(48px); filter: blur(6px); } }
+@keyframes vt-in-right { from { opacity: 0; transform: translateX(48px); filter: blur(6px); } }
+@keyframes vt-in-left { from { opacity: 0; transform: translateX(-48px); filter: blur(6px); } }
+@keyframes vt-blur-out { to { opacity: 0; filter: blur(8px); transform: scale(1.01); } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vt-focus-in { from { opacity: 0; filter: blur(10px); transform: scale(0.985); } }
+
+/* ---------- enter animations ---------- */
+
+.mev, .wev, .wbar, .yday__bar { animation: ev-in 320ms var(--ease) both; }
+@keyframes ev-in { from { opacity: 0; } }
+
+.popover { animation: pop-in 220ms var(--ease) both; transform-origin: top left; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+
+.menu { animation: menu-in 180ms var(--ease) both; transform-origin: top; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* home folders, staggered */
+.folders > li { animation: folder-in 520ms var(--ease) both; }
+.folders > li:nth-child(2) { animation-delay: 50ms; }
+.folders > li:nth-child(3) { animation-delay: 100ms; }
+.folders > li:nth-child(4) { animation-delay: 150ms; }
+.folders > li:nth-child(5) { animation-delay: 200ms; }
+.folders > li:nth-child(n + 6) { animation-delay: 250ms; }
+@keyframes folder-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* hover */
+.mev, .daynum, .chip, .tab, .hbtn, .menu__item, .yday {
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.wev--block { transition: filter var(--dur-fast) var(--ease); }
+
+/* prefers-reduced-motion: fades only */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav]::view-transition-old(stage) { animation: 160ms ease both fade-out !important; }
+  html[data-nav]::view-transition-new(stage) { animation: 240ms ease both fade-in !important; }
+  .popover, .menu, .folders > li { animation-name: fade-in; }
+  .folder__paper { transition: none; }
+}
+
+/* profile "Reduce motion" toggle */
+html[data-reduce-motion="true"][data-nav]::view-transition-old(stage) { animation: 160ms ease both fade-out !important; }
+html[data-reduce-motion="true"][data-nav]::view-transition-new(stage) { animation: 240ms ease both fade-in !important; }
+html[data-reduce-motion="true"] :is(.popover, .menu, .folders > li, .search, .profile-panel__drawer) { animation-name: fade-in !important; }
+html[data-reduce-motion="true"] .folder__paper { transition: none; }
+html[data-reduce-motion="true"] .profile-panel.is-closing :is(.profile-panel__drawer, .profile-panel__backdrop) { animation-name: panel-fade-out !important; }
+html[data-reduce-motion="true"] .auth__now { animation: none; }
+
+/* "Blur weeks out of focus" off */
+html[data-blur-weeks="false"] :is(.wknum, .week__num, .ymonth__name) { filter: none !important; }

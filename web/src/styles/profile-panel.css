@@ -1,3 +1,114 @@
-/* Profile panel: .profile-panel, __backdrop, __drawer (role="dialog"), __header, __avatar, __identity, __name, __email, __close, __links, __link, __section, __eyebrow, __subtitle, __footer, __signout
-   Theme picker: .theme-grid, .theme-card (aria-pressed="true" = обрана; змінні --card-bg, --card-box, --card-box-text, --card-line), __preview, __box, __lines, __name
-   Toggles: .toggle-list, .toggle, __text, __title, __hint; .switch (role="switch", aria-checked), __knob */
+.profile-panel { position: fixed; inset: 0; z-index: 90; }
+.profile-panel__backdrop {
+  position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--c-bg) 60%, transparent); backdrop-filter: blur(4px);
+  animation: panel-fade 200ms var(--ease) both;
+}
+.profile-panel__drawer {
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: min(440px, 100%); overflow-y: auto;
+  display: flex; flex-direction: column;
+  background: var(--c-bg); color: var(--c-fg);
+  border-left: 1px solid var(--c-line);
+  box-shadow: -24px 0 60px rgb(0 0 0 / 0.3);
+  animation: panel-in 320ms var(--ease) both;
+}
+@keyframes panel-fade { from { opacity: 0; } }
+@keyframes panel-in { from { transform: translateX(32px); opacity: 0; } }
+
+/* closing */
+.profile-panel.is-closing { pointer-events: none; }
+.profile-panel.is-closing .profile-panel__backdrop { animation: panel-fade-out 200ms var(--ease) both; }
+.profile-panel.is-closing .profile-panel__drawer { animation: panel-out 220ms var(--ease) both; }
+@keyframes panel-fade-out { to { opacity: 0; } }
+@keyframes panel-out { to { transform: translateX(32px); opacity: 0; } }
+
+.profile-panel__header {
+  display: flex; align-items: center; gap: var(--space-4);
+  padding: 28px 32px 24px; border-bottom: 1px solid var(--c-line);
+}
+.profile-panel__avatar {
+  flex: none; width: 44px; height: 44px; border-radius: var(--radius-dot);
+  display: grid; place-items: center;
+  background: var(--c-accent); color: var(--c-on-accent); font-size: var(--fs-xs); letter-spacing: 0.06em;
+}
+.profile-panel__identity { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.profile-panel__name { font-size: var(--fs-md); }
+.profile-panel__email { font-size: var(--fs-xs); color: var(--c-mute); overflow: hidden; text-overflow: ellipsis; }
+.profile-panel__close {
+  width: 32px; height: 32px; border: 0; background: transparent; color: var(--c-fg);
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+.profile-panel__close:hover { color: var(--c-accent-text); }
+
+.profile-panel__links { display: flex; flex-direction: column; padding: var(--space-3) 32px; border-bottom: 1px solid var(--c-line); }
+.profile-panel__link {
+  display: flex; justify-content: space-between; align-items: center; min-height: 40px;
+  color: var(--c-fg); text-decoration: none; font-size: var(--fs-md);
+}
+.profile-panel__link:hover { color: var(--c-accent-text); }
+
+.profile-panel__section { padding: var(--space-6) 32px; border-bottom: 1px solid var(--c-line); }
+.profile-panel__eyebrow { margin: 0; font-size: var(--fs-xs); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute); }
+.profile-panel__subtitle { margin: var(--space-1) 0 var(--space-4); font-size: var(--fs-md); font-weight: 500; }
+
+/* theme cards */
+.theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.theme-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 0;
+  border: 0; background: transparent; color: var(--c-fg); text-align: left; cursor: pointer;
+}
+.theme-card__preview {
+  position: relative; display: flex; gap: 8px; align-items: flex-start;
+  aspect-ratio: 118 / 84; padding: 12px 10px;
+  background: var(--card-bg); border: 1px solid var(--c-line);
+}
+.theme-card__preview::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 20px; height: 1px;
+  background: var(--card-line); opacity: 0.3;
+}
+.theme-card__box {
+  display: grid; place-items: center; width: 44px; height: 36px;
+  background: var(--card-box); color: var(--card-box-text);
+  font-family: var(--font-display); font-size: 20px; letter-spacing: -0.02em;
+}
+.theme-card__lines { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.theme-card__lines i { display: block; height: 3px; background: var(--card-line); }
+.theme-card__lines i + i { width: 55%; opacity: 0.55; }
+.theme-card__name { font-size: var(--fs-xs); color: var(--c-mute); }
+.theme-card:hover .theme-card__preview { border-color: color-mix(in srgb, var(--c-fg) 40%, transparent); }
+.theme-card[aria-pressed="true"] .theme-card__preview { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.theme-card[aria-pressed="true"] .theme-card__name { color: var(--c-fg); }
+
+.toggle-list { list-style: none; margin: var(--space-5) 0 0; padding: 0; }
+.toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+  padding: var(--space-3) 0; border-top: 1px solid var(--c-line);
+}
+.toggle__text { display: flex; flex-direction: column; }
+.toggle__title { font-size: var(--fs-sm); }
+.toggle__hint { font-size: var(--fs-xs); color: var(--c-mute); }
+
+/* switch */
+.switch {
+  flex: none; position: relative; width: 36px; height: 20px; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 50%, transparent); background: transparent; cursor: pointer;
+}
+.switch__knob {
+  position: absolute; top: 3px; left: 3px; width: 12px; height: 12px;
+  background: var(--c-mute); transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.switch[aria-checked="true"] { background: var(--c-accent); border-color: var(--c-accent); }
+.switch[aria-checked="true"] .switch__knob { transform: translateX(16px); background: var(--c-on-accent); }
+
+.profile-panel__footer { padding: var(--space-5) 32px; margin-top: auto; }
+.profile-panel__signout {
+  border: 0; background: transparent; padding: 0; cursor: pointer;
+  color: var(--c-accent-text); font: inherit; font-size: var(--fs-sm);
+}
+.profile-panel__signout:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-panel__drawer { animation-name: panel-fade; }
+  .profile-panel.is-closing .profile-panel__drawer { animation-name: panel-fade-out; }
+}

@@ -56,7 +56,7 @@ export default function CalendarSharing({
         </thead>
 
         <tbody>
-          {calendar.members.map((member) => {
+          {(calendar.members ?? []).map((member) => {
             const isMe = member.user._id === currentUserId;
             const color = member.eventColor ?? calendar.color;
             const isCustomColor =

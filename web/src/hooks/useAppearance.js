@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 
-import { THEMES, LIGHT_SYSTEM_THEME } from "../utils/themes";
+import { THEMES, LIGHT_SYSTEM_THEME, DARK_SYSTEM_THEME } from "../utils/themes";
+import { applyAppTheme, getAppTheme, setAppTheme } from "../theme/themes";
 import "../styles/themes.css";
 
 const STORAGE_KEY = "chronos.appearance";
 
 const DEFAULTS = {
-  theme: "graphite-blush",
+  theme: DARK_SYSTEM_THEME,
   followSystem: true,
   ownTheme: true,
   blurWeeks: true,
@@ -16,16 +17,29 @@ const DEFAULTS = {
 function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    const theme = THEMES.some((t) => t.id === parsed.theme)
-      ? parsed.theme
-      : DEFAULTS.theme;
-    return { ...DEFAULTS, ...parsed, theme };
+    // тема спільна з календарними сторінками: null = "Follow system"
+    const appTheme = getAppTheme();
+    const theme = THEMES.some((t) => t.id === appTheme) ? appTheme : DEFAULTS.theme;
+    return { ...DEFAULTS, ...parsed, theme, followSystem: !appTheme };
   } catch {
     return DEFAULTS;
   }
 }
 
-export function useAppearance() {
+// Profile toggles → <html data-*>. Also called once on startup.
+function applyFlags(settings) {
+  const root = document.documentElement;
+  root.dataset.blurWeeks = String(settings.blurWeeks);
+  root.dataset.reduceMotion = String(settings.reduceMotion);
+  root.dataset.calendarThemes = String(settings.ownTheme);
+}
+
+export function applyAppearanceFlags() {
+  applyFlags(load());
+}
+
+// manageTheme = false: the page manages data-theme and the stored app theme.
+export function useAppearance({ manageTheme = true } = {}) {
   const [settings, setSettings] = useState(load);
   const [systemLight, setSystemLight] = useState(
     () => window.matchMedia("(prefers-color-scheme: light)").matches
@@ -39,23 +53,24 @@ export function useAppearance() {
   }, []);
 
   const activeTheme =
-    settings.followSystem && systemLight ? LIGHT_SYSTEM_THEME : settings.theme;
+    settings.followSystem
+      ? (systemLight ? LIGHT_SYSTEM_THEME : DARK_SYSTEM_THEME)
+      : settings.theme;
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = activeTheme;
-    root.dataset.blurWeeks = String(settings.blurWeeks);
-    root.dataset.reduceMotion = String(settings.reduceMotion);
-    root.dataset.calendarThemes = String(settings.ownTheme);
-  }, [activeTheme, settings]);
+    if (manageTheme) applyAppTheme(settings.followSystem ? null : settings.theme);
+    applyFlags(settings);
+  }, [settings, manageTheme]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      const { theme, followSystem, ...rest } = settings;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
+      if (manageTheme) setAppTheme(followSystem ? null : theme);
     } catch {
       // storage недоступний — просто не зберігаємо
     }
-  }, [settings]);
+  }, [settings, manageTheme]);
 
   function update(patch) {
     setSettings((prev) => ({ ...prev, ...patch }));

@@ -1,0 +1,447 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import Grain from "../../components/Grain";
+import EventMark from "../../components/EventMark";
+import Popover from "../../components/Popover";
+import EventPreview from "../../components/calendar/EventPreview";
+import QuickCreate from "../../components/calendar/QuickCreate";
+import MonthView from "../../components/calendar/MonthView";
+import WeekView from "../../components/calendar/WeekView";
+import YearView from "../../components/calendar/YearView";
+import {
+  AccountMenu, ALL_ID, CalendarSwitcher, calendarPath, SearchBox,
+} from "../../components/calendar/HeaderParts";
+import { useCalendars } from "../../hooks/useCalendars";
+import { useEvents } from "../../hooks/useEvents";
+import { useHotkeys } from "../../hooks/useHotkeys";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useNow } from "../../hooks/useNow";
+import {
+  addDays, addMonths, addYears, dateKey, defaultStartFor, formatDayLong, formatWeekRange, isoWeek,
+  MONTHS, parseDateKey, startOfDay, startOfMonth, startOfWeek, startOfYear,
+} from "../../lib/dates";
+import { ariaLabel, CATEGORIES, CATEGORY_LABEL, timeLabel } from "../../lib/events";
+import { KEYS, readJSON, writeJSON } from "../../lib/storage";
+import {
+  applyAppTheme, getAppTheme, getCalendarTheme, setCalendarTheme,
+} from "../../theme/themes";
+import { withTransition } from "../../lib/transitions";
+import "./calendar.css";
+import "./transitions.css";
+
+const VIEWS = ["week", "month", "year"];
+
+function rangeFor(view, date) {
+  if (view === "week") {
+    const from = startOfWeek(date);
+    return { from, to: addDays(from, 7) };
+  }
+  if (view === "year") {
+    const from = startOfYear(date);
+    return { from, to: new Date(from.getFullYear() + 1, 0, 1) };
+  }
+  const first = startOfMonth(date);
+  const from = startOfWeek(first);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  return { from, to: addDays(startOfWeek(last), 7) };
+}
+
+function step(view, date, dir) {
+  if (view === "week") return addDays(date, 7 * dir);
+  if (view === "year") return addYears(date, dir);
+  return addMonths(date, dir);
+}
+
+export default function CalendarPage() {
+  const { calendarId, view: viewParam } = useParams();
+  const view = VIEWS.includes(viewParam) ? viewParam : "month";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const now = useNow();
+  const wide = useMediaQuery("(min-width: 1100px)");
+
+  const date = useMemo(
+    () => parseDateKey(searchParams.get("date")) || startOfDay(new Date()),
+    [searchParams],
+  );
+  const dateParam = searchParams.get("date") || undefined;
+
+  const { calendars: calendarList, loading: calendarsLoading, reload: reloadCalendars } = useCalendars();
+  const calendars = calendarsLoading && calendarList.length === 0 ? null : calendarList; // null = not loaded yet
+  useEffect(() => {
+    window.addEventListener("focus", reloadCalendars);
+    return () => window.removeEventListener("focus", reloadCalendars);
+  }, [reloadCalendars]);
+  const isAll = calendarId === ALL_ID;
+  const calendar = !isAll && calendars ? calendars.find((c) => c._id === calendarId) : null;
+  const calendarsById = useMemo(
+    () => Object.fromEntries((calendars || []).map((c) => [c._id, c])),
+    [calendars],
+  );
+
+  // ---------- theme ----------
+  const [themeId, setThemeId] = useState(() => (isAll ? getAppTheme() : getCalendarTheme(calendarId)));
+  useEffect(() => {
+    setThemeId(isAll ? getAppTheme() : getCalendarTheme(calendarId));
+  }, [calendarId, isAll]);
+  // layout effect: theme must be set before the transition's "after" snapshot
+  useLayoutEffect(() => {
+    applyAppTheme(themeId || (isAll ? null : getAppTheme()));
+  }, [themeId, isAll]);
+  function pickTheme(id) {
+    if (isAll) {
+      writeJSON(KEYS.appTheme, id);
+    } else {
+      setCalendarTheme(calendarId, id);
+    }
+    setThemeId(id);
+  }
+
+  useEffect(() => {
+    writeJSON(KEYS.lastCalendar, calendarId);
+    writeJSON(KEYS.lastView, view);
+  }, [calendarId, view]);
+
+  // ---------- events ----------
+  const { from, to } = useMemo(() => rangeFor(view, date), [view, date]);
+  const calendarIds = useMemo(() => {
+    if (!calendars) return null;
+    if (isAll) return calendars.filter((c) => !c.hidden).map((c) => c._id);
+    return calendar ? [calendar._id] : [];
+  }, [calendars, calendar, isAll]);
+  const { events, reload, error: eventsError } = useEvents(from, to, calendarIds);
+
+  const [hiddenTypes, setHiddenTypes] = useState(() => readJSON(KEYS.hiddenTypes, []));
+  const visible = useMemo(
+    () => events.filter((ev) => !hiddenTypes.includes(ev.category)),
+    [events, hiddenTypes],
+  );
+  function toggleType(type) {
+    const next = hiddenTypes.includes(type) ? hiddenTypes.filter((t) => t !== type) : [...hiddenTypes, type];
+    setHiddenTypes(next);
+    writeJSON(KEYS.hiddenTypes, next);
+  }
+
+  const writable = useMemo(
+    () => (calendars || []).filter((c) => !c.isHolidays && !c.hidden && (c.role === "owner" || c.role === "editor")),
+    [calendars],
+  );
+
+  // ---------- overlays ----------
+  const [preview, setPreview] = useState(null); // { event, anchor }
+  const [selectedId, setSelectedId] = useState(null); // week side panel
+  const [create, setCreate] = useState(null); // { start, end, allDay, anchor }
+  const [dayList, setDayList] = useState(null); // { day, list, anchor }
+  const closePreview = useCallback(() => setPreview(null), []);
+  const closeCreate = useCallback(() => setCreate(null), []);
+  const closeDayList = useCallback(() => setDayList(null), []);
+
+  const sidePanel = view === "week" && wide;
+
+  function select(ev, anchor) {
+    setDayList(null);
+    setSelectedId(ev._id);
+    if (!sidePanel) setPreview({ eventId: ev._id, anchor });
+  }
+
+  function openCreate({ day, start, end, allDay, anchor }) {
+    setPreview(null);
+    setDayList(null);
+    const s = start || defaultStartFor(day || date, now);
+    setCreate({ start: s, end, allDay, anchor });
+  }
+
+  function openEdit(ev) {
+    const anchor = preview?.anchor || null;
+    setPreview(null);
+    setDayList(null);
+    setCreate({ event: ev, anchor });
+  }
+
+  function onChanged({ deleted } = {}) {
+    if (deleted && selectedId === deleted) setSelectedId(null);
+    reload();
+  }
+
+  // ?event=<id>[&edit=1]: open once events are loaded
+  const linkedId = searchParams.get("event");
+  const linkedEdit = searchParams.get("edit") === "1";
+  useEffect(() => {
+    if (!linkedId) return;
+    const ev = events.find((e) => e._id === linkedId);
+    if (!ev) return;
+    if (linkedEdit && ev.canEdit) openEdit(ev);
+    else select(ev, null);
+    setSearchParams(dateParam ? { date: dateParam } : {}, { replace: true });
+  }, [linkedId, linkedEdit, events]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---------- navigation ----------
+  const go = useCallback((d, dir) => {
+    withTransition(dir || (d < date ? "prev" : "next"), () => setSearchParams({ date: dateKey(d) }));
+  }, [setSearchParams, date]);
+  const goView = useCallback((v, d = date) => {
+    withTransition("view", () => navigate(calendarPath(calendarId, v, dateKey(d))));
+  }, [navigate, calendarId, date]);
+  const prev = () => go(step(view, date, -1), "prev");
+  const next = () => go(step(view, date, 1), "next");
+  const today = () => go(new Date());
+  const newEvent = () => openCreate({ day: sameMonthOrToday(view, date, now) });
+
+  const overlayOpen = Boolean(create || preview || dayList);
+  useHotkeys({
+    n: newEvent,
+    t: today,
+    ArrowLeft: prev,
+    ArrowRight: next,
+    j: next,
+    k: prev,
+    w: () => goView("week"),
+    m: () => goView("month"),
+    y: () => goView("year"),
+  }, !overlayOpen);
+
+  // ---------- render ----------
+  if (calendars && !isAll && !calendar) return <Navigate to="/" replace />;
+
+  const previewEvent = preview && events.find((e) => e._id === preview.eventId);
+  const weekStart = startOfWeek(date);
+  const inWeek = sidePanel ? visible.filter((e) => e.startsAt < to && (e.endsAt > from || e.startsAt >= from)) : [];
+  const panelEvent = sidePanel
+    ? inWeek.find((e) => e._id === selectedId)
+      || inWeek.find((e) => e.endsAt >= now)
+      || inWeek[0]
+    : null;
+
+  let title;
+  let sub = null;
+  if (view === "week") {
+    title = `Week ${isoWeek(weekStart)}`;
+    sub = formatWeekRange(weekStart);
+  } else if (view === "year") {
+    title = String(date.getFullYear());
+  } else {
+    title = MONTHS[date.getMonth()];
+    sub = String(date.getFullYear());
+  }
+
+  const unit = view === "week" ? "week" : view === "year" ? "year" : "month";
+  const bgWord = view === "year" ? String(date.getFullYear()) : "now";
+
+  return (
+    <div className={`app app--${view}`}>
+      <Grain />
+      <div className={`bgword bgword--${view}`} aria-hidden="true">{bgWord}</div>
+
+      <header className="topbar">
+        <CalendarSwitcher calendars={calendars || []} currentId={calendarId} view={view} dateParam={dateParam} />
+
+        <div className="topbar__paging">
+          <button type="button" className="hbtn" onClick={prev} aria-label={`Previous ${unit}`} aria-keyshortcuts="ArrowLeft">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+          </button>
+          <button type="button" className="hbtn" onClick={next} aria-label={`Next ${unit}`} aria-keyshortcuts="ArrowRight">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg>
+          </button>
+          <button type="button" className="hbtn" onClick={today} aria-keyshortcuts="t">today</button>
+        </div>
+
+        <h1 className="topbar__title" aria-live="polite">
+          {title}
+          {sub && <span className={`topbar__sub topbar__sub--${view}`}>{sub}</span>}
+        </h1>
+
+        <nav aria-label="View" className="tabs">
+          {VIEWS.map((v) => (
+            <a
+              key={v}
+              href={calendarPath(calendarId, v, dateParam)}
+              data-own-transition
+              className={`tab ${v === view ? "is-on" : ""}`}
+              aria-current={v === view ? "page" : undefined}
+              aria-keyshortcuts={v[0]}
+              onClick={(e) => {
+                e.preventDefault();
+                goView(v);
+              }}
+            >
+              {v}
+            </a>
+          ))}
+        </nav>
+
+        <SearchBox />
+        <button type="button" className="btn btn--accent" onClick={newEvent} aria-keyshortcuts="n" title="New event (N)">
+          + new event
+        </button>
+        <AccountMenu
+          themeId={themeId}
+          onTheme={pickTheme}
+          themeLabel={isAll ? "App theme" : `Theme for ${calendar?.name || "this calendar"}`}
+        />
+      </header>
+
+      {view === "month" && (
+        <div className="toolbar">
+          <div className="types" role="group" aria-label="Show event types">
+            {CATEGORIES.map((c) => {
+              const on = !hiddenTypes.includes(c);
+              return (
+                <button key={c} type="button" className={`chip ${on ? "is-on" : ""}`} aria-pressed={on} onClick={() => toggleType(c)}>
+                  <EventMark category={c} />
+                  {CATEGORY_LABEL[c]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {eventsError && (
+        <p className="banner" role="alert">Could not load events: {eventsError.message}</p>
+      )}
+
+      <main className={`stage ${sidePanel ? "stage--panel" : ""}`}>
+        {view === "month" && (
+          <MonthView
+            date={date}
+            events={visible}
+            calendarsById={calendarsById}
+            now={now}
+            selectedId={preview?.eventId}
+            creatingKey={create && !create.event ? dateKey(create.start) : null}
+            onCreate={openCreate}
+            onSelect={select}
+            onShowDay={(day, list, anchor) => setDayList({ day, ids: list.map((e) => e._id), anchor })}
+            onOpenWeek={(monday) => goView("week", monday)}
+          />
+        )}
+        {view === "week" && (
+          <WeekView
+            date={date}
+            events={visible}
+            calendarsById={calendarsById}
+            now={now}
+            selectedId={sidePanel ? panelEvent?._id : preview?.eventId}
+            creating={create && !create.event ? create : null}
+            onCreate={openCreate}
+            onSelect={select}
+          />
+        )}
+        {view === "year" && (
+          <YearView
+            date={date}
+            events={visible}
+            now={now}
+            onOpenMonth={(d) => goView("month", d)}
+            onOpenDay={(d) => goView("week", d)}
+          />
+        )}
+
+        {sidePanel && (
+          <aside className="panel" aria-label="Selected event">
+            {panelEvent ? (
+              <EventPreview
+                key={panelEvent._id}
+                event={panelEvent}
+                calendarName={calendarsById[panelEvent.calendar]?.name}
+                onChanged={onChanged}
+                onEdit={openEdit}
+              />
+            ) : (
+              <div className="preview preview--empty">
+                <div className="preview__title-wrap"><h2 className="preview__title"><span>Free week</span></h2></div>
+              </div>
+            )}
+            <WeekStats events={inWeek} calendars={isAll ? (calendars || []).filter((c) => !c.hidden) : [calendar]} />
+          </aside>
+        )}
+      </main>
+
+      {previewEvent && (
+        <Popover anchor={preview.anchor} onClose={closePreview} label={previewEvent.name} className="popover--paper">
+          <EventPreview
+            event={previewEvent}
+            calendarName={calendarsById[previewEvent.calendar]?.name}
+            onClose={closePreview}
+            onChanged={onChanged}
+            onEdit={openEdit}
+          />
+        </Popover>
+      )}
+
+      {dayList && (
+        <Popover anchor={dayList.anchor} onClose={closeDayList} label={formatDayLong(dayList.day)} className="popover--list">
+          <div className="daylist">
+            <div className="daylist__head">
+              <h2>{formatDayLong(dayList.day)}</h2>
+              <button type="button" className="qc__close" onClick={closeDayList} aria-label="Close">×</button>
+            </div>
+            <ul>
+              {dayList.ids.map((id) => events.find((e) => e._id === id)).filter(Boolean).map((ev) => (
+                <li key={ev._id}>
+                  <button
+                    type="button"
+                    className="mev"
+                    aria-label={ariaLabel(ev, calendarsById[ev.calendar]?.name)}
+                    onClick={(e) => select(ev, e.currentTarget.getBoundingClientRect())}
+                  >
+                    <EventMark category={ev.category} color={ev.color} />
+                    <span className="mev__name">{ev.name}</span>
+                    <span className="mev__time">{timeLabel(ev)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Popover>
+      )}
+
+      {create && (
+        <Popover anchor={create.anchor} onClose={closeCreate} label={create.event ? "Edit event" : "New event"} className="popover--paper">
+          <QuickCreate
+            key={create.event?._id || "new"}
+            initial={create}
+            calendars={create.event && !writable.some((c) => c._id === create.event.calendar)
+              ? [...writable, calendarsById[create.event.calendar]].filter(Boolean)
+              : writable}
+            defaultCalendarId={isAll ? writable.find((c) => c.isMain)?._id : calendarId}
+            onClose={closeCreate}
+            onCreated={(ev) => {
+              setSelectedId(ev._id);
+              reload();
+            }}
+          />
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+// default day: today if visible, else the first visible day
+function sameMonthOrToday(view, date, now) {
+  const { from, to } = rangeFor(view, date);
+  if (now >= from && now < to) return now;
+  return view === "month" ? startOfMonth(date) : from;
+}
+
+function WeekStats({ events, calendars }) {
+  const hours = events.reduce((sum, ev) => (
+    ev.category === "arrangement" && !ev.allDay ? sum + (ev.endsAt - ev.startsAt) / 3600000 : sum
+  ), 0);
+  const due = events.filter((ev) => ev.category === "task" && !ev.done).length;
+  return (
+    <section className="wstats" aria-label="This week">
+      <h3 className="caps">THIS WEEK</h3>
+      <div className="wstats__nums">
+        <div className="stat"><div className="stat__num">{events.length}</div><div className="stat__label">events</div></div>
+        <div className="stat"><div className="stat__num">{Math.round(hours)}</div><div className="stat__label">hours booked</div></div>
+        <div className="stat"><div className="stat__num">{due}</div><div className="stat__label">tasks due</div></div>
+      </div>
+      <ul className="legend">
+        {calendars.filter(Boolean).map((c) => (
+          <li key={c._id}><span aria-hidden="true" className="legend__dot" style={{ background: c.color }} />{c.name.toLowerCase()}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}

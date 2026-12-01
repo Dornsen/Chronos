@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import {
   deleteCalendar,
@@ -8,11 +7,12 @@ import {
   updateMyCalendarSettings,
 } from "../api/calendars";
 import { useAuth } from "../context/AuthContext";
+import { useTransitionNavigate } from "./useTransitionNavigate";
 
 
 export function useCalendar(id, { onChanged } = {}) {
   const { token } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useTransitionNavigate();
 
   const [calendar, setCalendar] = useState(null);
   const [loading, setLoading] = useState(true);
