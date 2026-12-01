@@ -42,6 +42,10 @@ const calendarSchema = new mongoose.Schema(
     isMain: { type: Boolean, default: false },
     // Built-in national holidays calendar: read-only for everyone.
     isHolidays: { type: Boolean, default: false },
+    // Holidays calendar only: which country it shows and which years are already
+    // filled with events (see holidayService). Not part of the API response.
+    holidayCountry: { type: String, uppercase: true },
+    holidayYears: { type: [Number], default: undefined },
     // The owner is stored here with role "owner" (no separate root field).
     members: { type: [memberSchema], default: [] },
   },
@@ -87,6 +91,8 @@ calendarSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.id;
     delete ret.__v;
+    delete ret.holidayCountry;
+    delete ret.holidayYears;
     return ret;
   },
 });

@@ -13,4 +13,7 @@ export const env = {
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  // Public holidays API (no key needed). Tests point it at a local fake server.
+  nagerBaseUrl: process.env.NAGER_BASE_URL || 'https://date.nager.at/api/v3',
+  holidaysTimeoutMs: Number(process.env.HOLIDAYS_TIMEOUT_MS) || 5000,
 };

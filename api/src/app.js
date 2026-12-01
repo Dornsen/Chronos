@@ -7,6 +7,7 @@ import { notFoundHandler, errorHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.js';
 import calendarRoutes from './routes/calendars.js';
 import eventRoutes from './routes/events.js';
+import userRoutes from './routes/users.js';
 
 export function createApp() {
   const app = express();
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/calendars', calendarRoutes);
   app.use('/api/events', eventRoutes);
+  app.use('/api/users', userRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

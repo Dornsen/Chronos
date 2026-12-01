@@ -5,6 +5,7 @@ import { DEFAULT_REGION } from '../config/constants.js';
 import { User } from '../models/User.js';
 import { Calendar } from '../models/Calendar.js';
 import { badRequest, conflict, unauthorized } from '../utils/errors.js';
+import { currentAndNextYear, ensureHolidays, isCountrySupported } from './holidayService.js';
 
 const BCRYPT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 8;
@@ -45,16 +46,26 @@ function validatePassword(password) {
 async function createDefaultCalendars(user) {
   const member = { user: user._id, role: 'owner' };
 
-  await Calendar.create([
+  const [, holidays] = await Calendar.create([
     { name: 'My calendar', isMain: true, members: [member] },
     {
       name: `Holidays (${user.region})`,
       description: 'National holidays in your region',
       color: HOLIDAYS_COLOR,
       isHolidays: true,
+      holidayCountry: user.region,
+      holidayYears: [],
       members: [member],
     },
   ]);
+  return holidays;
+}
+
+// Shared with PATCH /users/me.
+export async function assertRegionSupported(region) {
+  if (!(await isCountrySupported(region))) {
+    throw badRequest('Validation failed', { region: 'Holidays are not available for this country' });
+  }
 }
 
 // The schema can't require login (old users have none), so new ones are checked here.
@@ -89,11 +100,13 @@ export async function register({ email, login, password, name, region } = {}) {
   // Validates the fields (and lowercases email/login) before anything is written.
   await user.validate();
   await assertNotTaken(user);
+  await assertRegionSupported(user.region);
 
   await user.save();
 
+  let holidaysCalendar;
   try {
-    await createDefaultCalendars(user);
+    holidaysCalendar = await createDefaultCalendars(user);
   } catch (err) {
     // Standalone MongoDB has no transactions: roll the user back by hand.
     await Promise.all([
@@ -102,6 +115,10 @@ export async function register({ email, login, password, name, region } = {}) {
     ]);
     throw err;
   }
+
+  // Fill this and next year right away. Never throws: if the holidays API is down,
+  // the user is registered anyway and GET /events fills them in later.
+  await ensureHolidays([holidaysCalendar], currentAndNextYear());
 
   return { user, token: signToken(user._id) };
 }

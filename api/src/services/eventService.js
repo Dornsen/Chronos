@@ -5,6 +5,7 @@ import { badRequest, notFound } from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
 import { daysBetween, endOfUtcDay, parseDateTime, parseDay } from '../utils/dates.js';
 import { assertCanWriteEvents, getCalendarForUser, getEventForUser, hasRole } from './access.js';
+import { currentAndNextYear, ensureHolidays, yearsBetween } from './holidayService.js';
 
 // Everything the client may send when creating or editing an event.
 // invitees are handled separately (stage 5); creator is always the current user.
@@ -113,7 +114,8 @@ function toView(event, calendar, role) {
 
   return {
     ...json,
-    creator: event.creator ? { _id: event.creator._id, name: event.creator.name } : null,
+    // Holidays are technically "created" by the calendar owner; the UI should not say so.
+    creator: event.creator && !calendar.isHolidays ? { _id: event.creator._id, name: event.creator.name } : null,
     color: event.color ?? creatorMember?.eventColor ?? calendar.color,
     customColor: event.color ?? null,
     canEdit: writable && hasRole(role, 'editor'),
@@ -166,6 +168,8 @@ async function resolveCalendars(userId, calendarsParam) {
   return result;
 }
 
+const calendarDocs = (calendars) => [...calendars.values()].map((v) => v.calendar);
+
 function parseCategories(value) {
   const list = parseList(value);
   if (!list) return null;
@@ -206,6 +210,7 @@ export async function listEvents(userId, query) {
 
   const categories = parseCategories(query.categories);
   const calendars = await resolveCalendars(userId, query.calendars);
+  await ensureHolidays(calendarDocs(calendars), yearsBetween(from, to));
 
   const filter = {
     calendar: { $in: [...calendars.keys()] },
@@ -232,6 +237,8 @@ export async function searchEvents(userId, query) {
 
   const categories = parseCategories(query.categories);
   const calendars = await resolveCalendars(userId, query.calendars);
+  // Search has no date range: make sure at least this and next year's holidays exist.
+  await ensureHolidays(calendarDocs(calendars), currentAndNextYear());
   const pattern = new RegExp(escapeRegex(q), 'i');
 
   const filter = {

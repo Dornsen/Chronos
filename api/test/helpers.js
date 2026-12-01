@@ -1,6 +1,49 @@
 import { once } from 'node:events';
+import http from 'node:http';
 import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
+import { env } from '../src/config/env.js';
+import { resetHolidayState } from '../src/services/holidayService.js';
+
+/**
+ * A fake Nager.Date: tests never call the real API.
+ * - countries: what /AvailableCountries returns;
+ * - holidays: "UA-2026" -> what /PublicHolidays/2026/UA returns (default []);
+ * - down: answer 503 to everything;
+ * - requests: paths asked so far.
+ */
+export const fakeNager = {
+  countries: [],
+  holidays: new Map(),
+  down: false,
+  requests: [],
+  reset() {
+    this.countries = ['UA', 'DE', 'PL', 'US', 'GB'];
+    this.holidays = new Map();
+    this.down = false;
+    this.requests = [];
+  },
+};
+fakeNager.reset();
+
+function startFakeNager() {
+  const server = http.createServer((req, res) => {
+    fakeNager.requests.push(req.url);
+    const send = (status, data) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(data === undefined ? '' : JSON.stringify(data));
+    };
+
+    if (fakeNager.down) return send(503, { error: 'down' });
+    if (req.url === '/AvailableCountries') {
+      return send(200, fakeNager.countries.map((code) => ({ countryCode: code, name: code })));
+    }
+    const match = req.url.match(/^\/PublicHolidays\/(\d{4})\/([A-Z]{2})$/);
+    if (match) return send(200, fakeNager.holidays.get(`${match[2]}-${match[1]}`) ?? []);
+    return send(404, { error: 'not found' });
+  });
+  return server.listen(0, '127.0.0.1');
+}
 
 // Tests use the Mongo from docker-compose, but a separate database.
 // Start it first: docker compose up -d mongo
@@ -28,6 +71,11 @@ export async function startTestServer() {
   // Build indexes (e.g. unique email) before the tests rely on them.
   await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 
+  const nager = startFakeNager();
+  await once(nager, 'listening');
+  env.nagerBaseUrl = `http://127.0.0.1:${nager.address().port}`;
+  env.holidaysTimeoutMs = 1000;
+
   const server = createApp().listen(0, '127.0.0.1');
   await once(server, 'listening');
   const baseUrl = `http://127.0.0.1:${server.address().port}/api`;
@@ -35,8 +83,10 @@ export async function startTestServer() {
   return {
     baseUrl,
     async close() {
-      server.closeAllConnections();
-      server.close();
+      for (const s of [server, nager]) {
+        s.closeAllConnections();
+        s.close();
+      }
       await mongoose.disconnect();
     },
   };
@@ -45,6 +95,8 @@ export async function startTestServer() {
 export async function clearDb() {
   const collections = Object.values(mongoose.connection.collections);
   await Promise.all(collections.map((c) => c.deleteMany({})));
+  fakeNager.reset();
+  resetHolidayState();
 }
 
 /**

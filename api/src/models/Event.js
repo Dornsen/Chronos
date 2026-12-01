@@ -69,6 +69,9 @@ const eventSchema = new mongoose.Schema(
       match: [HEX_COLOR_REGEX, 'Color must be a hex value like #3b82f6'],
     },
     invitees: { type: [inviteeSchema], default: [] },
+    // Set only on events generated from the holidays API ("UA:2026-04-12:Easter Sunday").
+    // Never accepted from clients. Not part of the API response.
+    holidayKey: { type: String },
   },
   { timestamps: true },
 );
@@ -76,6 +79,13 @@ const eventSchema = new mongoose.Schema(
 // Calendar grid queries: events of calendar(s) in a date range.
 // (The search bar matches substrings with a regex, so there is no text index.)
 eventSchema.index({ calendar: 1, start: 1, end: 1 });
+
+// A holiday appears in a calendar once, even if two requests sync it at the same time.
+// Partial: ordinary events have no holidayKey and are not in this index at all.
+eventSchema.index(
+  { calendar: 1, holidayKey: 1 },
+  { unique: true, partialFilterExpression: { holidayKey: { $type: 'string' } } },
+);
 
 // Safety net for events created without the service (e.g. seeds, tests).
 // The service computes start/end itself: see eventService.resolveDates().
@@ -99,6 +109,7 @@ eventSchema.pre('validate', function normalizeEnd() {
 eventSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.__v;
+    delete ret.holidayKey;
     return ret;
   },
 });
