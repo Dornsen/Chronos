@@ -87,6 +87,29 @@ export default function Register() {
           </div>
 
           <div className="field">
+            <label className="field__label" htmlFor="login">
+              Login
+            </label>
+            <input
+              className="field__input"
+              id="login"
+              name="login"
+              type="text"
+              placeholder="your_login"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={30}
+              value={values.login}
+              onChange={handleChange}
+              required
+            />
+            {fieldErrors.login && (
+              <span className="field__error">{fieldErrors.login}</span>
+            )}
+          </div>
+
+          <div className="field">
             <label className="field__label" htmlFor="name">
               Name
             </label>

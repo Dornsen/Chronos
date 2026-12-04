@@ -11,10 +11,10 @@ export function useLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm({
-    initialValues: { email: "", password: "", remember: true },
+    initialValues: { login: "", password: "", remember: true },
     validate: validateLogin,
     onSubmit: async (values) => {
-      await login({ email: values.email.trim(), password: values.password });
+      await login({ login: values.login.trim(), password: values.password });
       navigate("/", { replace: true });
     },
   });

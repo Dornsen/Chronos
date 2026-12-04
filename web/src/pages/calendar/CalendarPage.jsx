@@ -224,6 +224,10 @@ export default function CalendarPage() {
     sub = String(date.getFullYear());
   }
 
+  const roleLabel = calendar?.isHolidays || calendar?.role === "viewer"
+    ? "read-only"
+    : calendar?.role === "editor" ? "editor" : null;
+
   const unit = view === "week" ? "week" : view === "year" ? "year" : "month";
   const bgWord = view === "year" ? String(date.getFullYear()) : "now";
 
@@ -248,6 +252,7 @@ export default function CalendarPage() {
         <h1 className="topbar__title" aria-live="polite">
           {title}
           {sub && <span className={`topbar__sub topbar__sub--${view}`}>{sub}</span>}
+          {roleLabel && <span className="role-chip">{roleLabel}</span>}
         </h1>
 
         <nav aria-label="View" className="tabs">

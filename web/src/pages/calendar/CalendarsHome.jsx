@@ -82,6 +82,8 @@ export default function CalendarsHome() {
         const others = (c.members?.length ?? 1) - 1;
         let tab = "private";
         if (c.isHolidays) tab = "read-only";
+        else if (c.role === "viewer") tab = "viewer";
+        else if (c.role === "editor") tab = "editor";
         else if (others > 0) tab = "shared";
         if (c.hidden) tab = "hidden";
         let meta = c.isHolidays ? "from your region" : others > 0 ? `shared with ${others}` : "private";

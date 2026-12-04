@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { deleteEvent, updateEvent } from "../../api/calendar";
+import { deleteEvent, respondToInvitation, updateEvent } from "../../api/events";
+import { useAuth } from "../../context/AuthContext";
 import { whenLabel } from "../../lib/events";
+import { CALENDAR_COLOR_OPTIONS } from "../../utils/constants";
 
 const TYPE_LABEL = { arrangement: "EVENT", reminder: "REMINDER", task: "TASK" };
 
 // Event details card: side panel in week view, popover in month view.
 export default function EventPreview({ event, calendarName, onClose, onChanged, onEdit }) {
+  const { token } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -15,7 +18,7 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
     setBusy(true);
     setError("");
     try {
-      await deleteEvent(event._id);
+      await deleteEvent(token, event._id);
       onChanged?.({ deleted: event._id });
       onClose?.();
     } catch (err) {
@@ -24,11 +27,11 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
     }
   }
 
-  async function toggleDone() {
+  async function run(request) {
     setBusy(true);
     setError("");
     try {
-      await updateEvent(event._id, { done: !event.done });
+      await request();
       onChanged?.({ updated: event._id });
     } catch (err) {
       setError(err.message);
@@ -36,6 +39,12 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
       setBusy(false);
     }
   }
+
+  const toggleDone = () => run(() => updateEvent(token, event._id, { done: !event.done }));
+  // null = back to the calendar / member color
+  const setColor = (color) => run(() => updateEvent(token, event._id, { color }));
+  const answer = (status) => run(() => respondToInvitation(token, event._id, status));
+  const invitation = event.myInvitation?.status;
 
   const titleId = `preview-title-${event._id}`;
 
@@ -72,6 +81,42 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
             <input type="checkbox" checked={Boolean(event.done)} onChange={toggleDone} disabled={busy} />
             done
           </label>
+        )}
+
+        {invitation && (
+          <div className="preview__invite" role="group" aria-label="Invitation">
+            <span className="caps">{invitation === "pending" ? "you're invited" : invitation}</span>
+            <div className="preview__actions">
+              <button type="button" className="btn btn--outline-paper" onClick={() => answer("declined")} disabled={busy || invitation === "declined"}>
+                decline
+              </button>
+              <button type="button" className="btn btn--paper" onClick={() => answer("accepted")} disabled={busy || invitation === "accepted"}>
+                accept
+              </button>
+            </div>
+          </div>
+        )}
+
+        {event.canEdit && !confirming && (
+          <div className="preview__colors" role="group" aria-label="Event color">
+            {CALENDAR_COLOR_OPTIONS.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                className="preview__swatch"
+                style={{ background: c.value }}
+                aria-label={c.label}
+                aria-pressed={event.customColor === c.value}
+                onClick={() => setColor(c.value)}
+                disabled={busy}
+              />
+            ))}
+            {event.customColor && (
+              <button type="button" className="preview__reset" onClick={() => setColor(null)} disabled={busy}>
+                reset
+              </button>
+            )}
+          </div>
         )}
 
         {error && <p className="preview__error" role="alert">{error}</p>}

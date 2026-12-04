@@ -8,16 +8,19 @@ import {
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72;
 
-export function validateLogin({ email, password }) {
+const LOGIN_REGEX = /^[A-Za-z0-9_]{3,30}$/;
+
+// login: логін або email
+export function validateLogin({ login, password }) {
   const errors = {};
 
-  if (!EMAIL_REGEX.test(email.trim())) errors.email = "Enter a valid email";
+  if (!login.trim()) errors.login = "Enter your login or email";
   if (!password) errors.password = "Password is required";
 
   return errors;
 }
 
-export function validateRegister({ name, email, password, region }) {
+export function validateRegister({ name, email, login, password, region }) {
   const errors = {};
   const trimmedName = name.trim();
 
@@ -25,6 +28,9 @@ export function validateRegister({ name, email, password, region }) {
     errors.name = "Name must be 2–50 characters";
   }
   if (!EMAIL_REGEX.test(email.trim())) errors.email = "Enter a valid email";
+  if (!LOGIN_REGEX.test(login.trim())) {
+    errors.login = "3–30 characters: letters, digits, _";
+  }
 
   if (password.length < MIN_PASSWORD_LENGTH) {
     errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;

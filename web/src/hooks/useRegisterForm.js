@@ -15,6 +15,7 @@ export function useRegisterForm({ invite = null } = {}) {
     initialValues: {
       name: "",
       email: invite?.email ?? "",
+      login: "",
       password: "",
       region: DEFAULT_REGION,
     },
@@ -23,6 +24,7 @@ export function useRegisterForm({ invite = null } = {}) {
       await register({
         name: values.name.trim(),
         email: values.email.trim(),
+        login: values.login.trim().toLowerCase(),
         password: values.password,
         region: values.region.trim().toUpperCase(),
       });

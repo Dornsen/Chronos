@@ -54,22 +54,24 @@ export default function Login() {
           )}
 
           <div className="field">
-            <label className="field__label" htmlFor="email">
-              Email
+            <label className="field__label" htmlFor="login">
+              Login or email
             </label>
             <input
               className="field__input"
-              id="email"
-              name="email"
-              type="email"
-              placeholder="you@example.com"
-              autoComplete="email"
-              value={values.email}
+              id="login"
+              name="login"
+              type="text"
+              placeholder="your_login"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={values.login}
               onChange={handleChange}
               required
             />
-            {fieldErrors.email && (
-              <span className="field__error">{fieldErrors.email}</span>
+            {fieldErrors.login && (
+              <span className="field__error">{fieldErrors.login}</span>
             )}
           </div>
 

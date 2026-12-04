@@ -52,3 +52,11 @@ export function deleteEvent(token, id) {
     headers: authHeaders(token),
   });
 }
+
+export function respondToInvitation(token, id, status) {
+  return apiRequest(`/api/events/${id}/invitation`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify({ status }),
+  });
+}

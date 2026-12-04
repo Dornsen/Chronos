@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useTransitionNavigate } from "../../hooks/useTransitionNavigate";
-import { createEvent, updateEvent } from "../../api/calendar";
+import { createEvent, updateEvent } from "../../api/events";
+import { useAuth } from "../../context/AuthContext";
 import {
   addDays, addMinutes, dateKey, formatDayShort, parseDateKey, startOfDay, timeKey, toOffsetISO, withTime,
 } from "../../lib/dates";
@@ -11,6 +12,7 @@ import EventMark from "../EventMark";
 // initial.event → edit mode (PATCH).
 export default function QuickCreate({ initial, calendars, defaultCalendarId, onClose, onCreated }) {
   const navigate = useTransitionNavigate();
+  const { token } = useAuth();
   const uid = useId();
   const editing = initial.event || null;
   const start = editing ? editing.startsAt : initial.start;
@@ -78,7 +80,9 @@ export default function QuickCreate({ initial, calendars, defaultCalendarId, onC
     try {
       const body = buildBody();
       if (editing && body.calendar === editing.calendar) delete body.calendar;
-      const created = editing ? await updateEvent(editing._id, body) : await createEvent(body);
+      const { event: created } = editing
+        ? await updateEvent(token, editing._id, body)
+        : await createEvent(token, body);
       onCreated?.(created);
       onClose();
     } catch (err) {

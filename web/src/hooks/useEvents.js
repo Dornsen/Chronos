@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchEvents } from "../api/calendar";
-import { addDays } from "../lib/dates";
+import { getEvents } from "../api/events";
+import { useAuth } from "../context/AuthContext";
+import { addDays, toOffsetISO } from "../lib/dates";
 import { normalizeEvent } from "../lib/events";
 
 const REFRESH_MS = 30000;
@@ -8,6 +9,7 @@ const REFRESH_MS = 30000;
 // Events in [from, to). Refetch on range / calendar change, window focus and every 30 s.
 // calendarIds = null → wait.
 export function useEvents(from, to, calendarIds) {
+  const { token } = useAuth();
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -22,11 +24,13 @@ export function useEvents(from, to, calendarIds) {
     const id = ++requestId.current;
     try {
       // ±1 day: all-day dates are floating; views filter by day.
-      const list = await fetchEvents({
-        from: addDays(new Date(fromMs), -1),
-        to: addDays(new Date(toMs), 1),
-        calendarIds: idsKey ? idsKey.split(",") : [],
-      });
+      const list = idsKey
+        ? (await getEvents(token, {
+            from: toOffsetISO(addDays(new Date(fromMs), -1)),
+            to: toOffsetISO(addDays(new Date(toMs), 1)),
+            calendars: idsKey,
+          })).events
+        : [];
       if (id !== requestId.current) return;
       setEvents(list);
       setError(null);
@@ -36,7 +40,7 @@ export function useEvents(from, to, calendarIds) {
     } finally {
       if (id === requestId.current) setLoaded(true);
     }
-  }, [fromMs, toMs, idsKey]);
+  }, [token, fromMs, toMs, idsKey]);
 
   useEffect(() => {
     reload();
