@@ -1,4 +1,3 @@
-
 import {
   EMAIL_REGEX,
   EVENT_CATEGORIES,
@@ -10,7 +9,7 @@ const MAX_PASSWORD_BYTES = 72;
 
 const LOGIN_REGEX = /^[A-Za-z0-9_]{3,30}$/;
 
-// login: логін або email
+
 export function validateLogin({ login, password }) {
   const errors = {};
 
@@ -45,7 +44,6 @@ export function validateRegister({ name, email, login, password, region }) {
   return errors;
 }
 
-// Перевіряє лише ті поля, які передані (для holidays-календаря шлемо тільки color).
 export function validateCalendar({ name, description, color }) {
   const errors = {};
 
@@ -109,6 +107,35 @@ export function validateSearch({ q }) {
 
   if (!trimmed) errors.q = "Search text is required";
   else if (trimmed.length > 100) errors.q = "Search text must be at most 100 characters";
+
+  return errors;
+}
+
+export function validateInvite({ email }) {
+  const errors = {};
+
+  if (!EMAIL_REGEX.test(email.trim())) errors.email = "Enter a valid email";
+
+  return errors;
+}
+
+export function validateProfile({ name, login, region, avatar }) {
+  const errors = {};
+  const trimmedName = name.trim();
+
+  if (trimmedName.length < 2 || trimmedName.length > 50) {
+    errors.name = "Name must be 2–50 characters";
+  }
+  if (login.trim() && !LOGIN_REGEX.test(login.trim())) {
+    errors.login = "3–30 characters: letters, digits, _";
+  }
+  if (!/^[A-Za-z]{2}$/.test(region.trim())) {
+    errors.region = "Use a 2-letter country code, e.g. UA";
+  }
+  const url = avatar.trim();
+  if (url && (url.length > 500 || !/^https?:\/\//i.test(url))) {
+    errors.avatar = "Use an image link (http/https), up to 500 characters";
+  }
 
   return errors;
 }

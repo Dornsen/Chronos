@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 
 import {
+  addCalendarMember,
+  changeCalendarMemberRole,
   deleteCalendar,
   getCalendar,
+  removeCalendarMember,
   updateCalendar,
   updateMyCalendarSettings,
 } from "../api/calendars";
@@ -19,6 +22,7 @@ export function useCalendar(id, { onChanged } = {}) {
   const [error, setError] = useState("");
  
   const [actionError, setActionError] = useState("");
+  const [memberError, setMemberError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +31,7 @@ export function useCalendar(id, { onChanged } = {}) {
     setLoading(true);
     setError("");
     setActionError("");
+    setMemberError("");
 
     getCalendar(token, id)
       .then((data) => {
@@ -67,6 +72,62 @@ export function useCalendar(id, { onChanged } = {}) {
     }
   }
 
+  // --- sharing ---
+
+  async function runMemberAction(action) {
+    setMemberError("");
+
+    try {
+      await action();
+    } catch (err) {
+      setMemberError(err.message);
+    }
+  }
+
+
+  async function invite({ email, role }) {
+    setMemberError("");
+
+    const data = await addCalendarMember(token, id, {
+      email: email.trim(),
+      role,
+    });
+    setCalendar(data.calendar);
+    onChanged?.();
+
+    return data; // { calendar, emailSent }
+  }
+
+  function changeMemberRole(userId, role) {
+    return runMemberAction(async () => {
+      const data = await changeCalendarMemberRole(token, id, userId, role);
+      setCalendar(data.calendar);
+      onChanged?.();
+    });
+  }
+
+  async function removeMember(userId) {
+    if (!window.confirm("Remove this person from the calendar?")) return;
+
+    await runMemberAction(async () => {
+      const data = await removeCalendarMember(token, id, userId);
+      setCalendar(data.calendar);
+      onChanged?.();
+    });
+  }
+
+  async function leave() {
+    if (!window.confirm("Leave this calendar? You will lose access to it.")) {
+      return;
+    }
+
+    await runMemberAction(async () => {
+      await removeCalendarMember(token, id, "me");
+      onChanged?.();
+      navigate("/calendars");
+    });
+  }
+
   function toggleHidden() {
     return runAction(() => updateMine({ hidden: !calendar.hidden }));
   }
@@ -95,5 +156,10 @@ export function useCalendar(id, { onChanged } = {}) {
     setMyColor,
     handleDelete,
     actionError,
+    invite,
+    changeMemberRole,
+    removeMember,
+    leave,
+    memberError,
   };
 }

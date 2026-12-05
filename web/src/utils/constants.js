@@ -26,3 +26,10 @@ export const DEFAULT_CALENDAR_COLOR = "#b8a4f4";
 
 export const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const INVITE_STATUS_LABELS = {
+  draft: "Will be invited",
+  pending: "Pending",
+  accepted: "Accepted",
+  declined: "Declined",
+};

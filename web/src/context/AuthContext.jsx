@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -11,6 +10,7 @@ import {
   registerUser,
   getCurrentUser,
 } from "../api/auth";
+import { updateMe } from "../api/users";
 
 const AuthContext = createContext(null);
 
@@ -65,6 +65,14 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
+  async function updateProfile(body) {
+    const data = await updateMe(token, body);
+
+    setUser(data.user);
+
+    return data.user;
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
@@ -79,6 +87,7 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        updateProfile,
         logout,
         isAuthenticated: Boolean(user && token),
       }}

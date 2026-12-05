@@ -8,7 +8,10 @@ const REFRESH_MS = 30000;
 
 // Events in [from, to). Refetch on range / calendar change, window focus and every 30 s.
 // calendarIds = null → wait.
-export function useEvents(from, to, calendarIds) {
+//
+// includeInvited: don't send `calendars`. The API then also returns events of
+// other people's calendars that I was invited to (but not declined ones).
+export function useEvents(from, to, calendarIds, { includeInvited = false } = {}) {
   const { token } = useAuth();
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
@@ -24,11 +27,11 @@ export function useEvents(from, to, calendarIds) {
     const id = ++requestId.current;
     try {
       // ±1 day: all-day dates are floating; views filter by day.
-      const list = idsKey
+      const list = idsKey || includeInvited
         ? (await getEvents(token, {
             from: toOffsetISO(addDays(new Date(fromMs), -1)),
             to: toOffsetISO(addDays(new Date(toMs), 1)),
-            calendars: idsKey,
+            calendars: includeInvited ? undefined : idsKey,
           })).events
         : [];
       if (id !== requestId.current) return;
@@ -40,7 +43,7 @@ export function useEvents(from, to, calendarIds) {
     } finally {
       if (id === requestId.current) setLoaded(true);
     }
-  }, [token, fromMs, toMs, idsKey]);
+  }, [token, fromMs, toMs, idsKey, includeInvited]);
 
   useEffect(() => {
     reload();

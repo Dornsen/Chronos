@@ -109,7 +109,7 @@ export default function CalendarPage() {
     if (isAll) return calendars.filter((c) => !c.hidden).map((c) => c._id);
     return calendar ? [calendar._id] : [];
   }, [calendars, calendar, isAll]);
-  const { events, reload, error: eventsError } = useEvents(from, to, calendarIds);
+  const { events, reload, error: eventsError } = useEvents(from, to, calendarIds, { includeInvited: isAll });
 
   const [hiddenTypes, setHiddenTypes] = useState(() => readJSON(KEYS.hiddenTypes, []));
   const visible = useMemo(

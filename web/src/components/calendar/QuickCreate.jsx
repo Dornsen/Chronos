@@ -7,6 +7,8 @@ import {
 } from "../../lib/dates";
 import { CATEGORIES, CATEGORY_LABEL } from "../../lib/events";
 import EventMark from "../EventMark";
+import EventInvitees from "../EventInvitees";
+import { useEventInvitees } from "../../hooks/useEventInvitees";
 
 // Inline create / edit form, opened at the click point, by "+ new event" or N.
 // initial.event → edit mode (PATCH).
@@ -36,6 +38,9 @@ export default function QuickCreate({ initial, calendars, defaultCalendarId, onC
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+
+
+  const live = useEventInvitees(editing, { onChanged: onCreated });
 
   const set = (field) => (e) => {
     const value = e.target.type === "checkbox" ? e.target.checked : e.target.value;
@@ -191,6 +196,15 @@ export default function QuickCreate({ initial, calendars, defaultCalendarId, onC
       </div>
 
       {errors.form && <p className="qc__error" role="alert">{errors.form}</p>}
+
+      {editing && (
+        <EventInvitees
+          invitees={live.invitees}
+          onAdd={live.add}
+          onRevoke={live.revoke}
+          error={live.error}
+        />
+      )}
 
       <div className="qc__actions">
         {!editing && <button type="button" className="btn btn--outline-paper" onClick={moreOptions}>More options</button>}

@@ -60,3 +60,18 @@ export function respondToInvitation(token, id, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+export function inviteToEvent(token, id, email) {
+  return apiRequest(`/api/events/${id}/invitees`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function revokeInvitation(token, id, email) {
+  return apiRequest(`/api/events/${id}/invitees/${encodeURIComponent(email)}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+}

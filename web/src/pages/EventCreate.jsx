@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import "../styles/event-form.css";
 import DateTimeField from "../components/DateTimeField";
+import EventInvitees from "../components/EventInvitees";
 import { EVENT_CATEGORIES } from "../utils/constants";
 import { useEventForm } from "../hooks/useEventForm";
 
@@ -17,6 +18,10 @@ export default function EventCreate() {
     writableCalendars,
     calendarsLoading,
     calendarsError,
+    invitees,
+    addDraftInvitee,
+    removeDraftInvitee,
+    created,
   } = useEventForm();
 
   const isArrangement = values.category === "arrangement";
@@ -190,10 +195,34 @@ export default function EventCreate() {
           </>
         )}
 
+        <EventInvitees
+          invitees={invitees}
+          onAdd={addDraftInvitee}
+          onRevoke={removeDraftInvitee}
+          disabled={Boolean(created)}
+        />
+
+        {created && (
+          <div className="event-form__notice" role="alert">
+            <p>Event created, but some invitations were not sent:</p>
+            <ul>
+              {created.failures.map((f) => (
+                <li key={f.email}>
+                  {f.email}: {f.message}
+                </li>
+              ))}
+            </ul>
+            <Link to={`/events/${created.id}/edit`}>Open the event</Link>
+            <Link to="/">Done</Link>
+          </div>
+        )}
+
         <button
           className="button"
           type="submit"
-          disabled={submitting || writableCalendars.length === 0}
+          disabled={
+            submitting || writableCalendars.length === 0 || Boolean(created)
+          }
         >
           {submitting ? "Creating…" : "Create event"}
         </button>

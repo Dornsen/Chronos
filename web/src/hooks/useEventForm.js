@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { createEvent } from "../api/events";
+import { createEvent, inviteToEvent } from "../api/events";
 import { useAuth } from "../context/AuthContext";
+import { EMAIL_REGEX } from "../utils/constants";
 import { validateEvent } from "../utils/formValidation";
 import { buildEventPayload } from "../utils/eventPayload";
 import { useCalendars } from "./useCalendars";
@@ -26,14 +27,58 @@ export function useEventForm() {
     [calendars]
   );
 
+  // Invitees are collected as drafts and sent right after the event exists.
+  const [invitees, setInvitees] = useState([]);
+  // Set when the event was created but some invitations failed.
+  const [created, setCreated] = useState(null);
+
   const form = useForm({
     initialValues: initialFromParams(params),
     validate: validateEvent,
     onSubmit: async (values) => {
-      await createEvent(token, buildEventPayload(values));
-      navigate("/");
+      const data = await createEvent(token, buildEventPayload(values));
+      const eventId = data.event._id;
+
+      const failures = [];
+      for (const { email } of invitees) {
+        try {
+          await inviteToEvent(token, eventId, email);
+        } catch (err) {
+          failures.push({ email, message: err.details?.email || err.message });
+        }
+      }
+
+      if (failures.length === 0) {
+        navigate("/");
+        return;
+      }
+
+      // Keep only the ones that failed; the event itself already exists.
+      setInvitees((prev) =>
+        prev.filter((i) => failures.some((f) => f.email === i.email))
+      );
+      setCreated({ id: eventId, failures });
     },
   });
+
+  function addDraftInvitee(rawEmail) {
+    const email = rawEmail.trim().toLowerCase();
+
+    if (!EMAIL_REGEX.test(email)) throw new Error("Enter a valid email");
+    if (invitees.some((i) => i.email === email)) {
+      throw new Error("Already on the list");
+    }
+    if (invitees.length >= 50) {
+      throw new Error("You can invite up to 50 people");
+    }
+
+    setInvitees((prev) => [...prev, { email, status: "draft" }]);
+    return { emailSent: true };
+  }
+
+  function removeDraftInvitee(email) {
+    setInvitees((prev) => prev.filter((i) => i.email !== email));
+  }
 
   const { values, setValue, setValues } = form;
 
@@ -60,6 +105,10 @@ export function useEventForm() {
     writableCalendars,
     calendarsLoading,
     calendarsError,
+    invitees,
+    addDraftInvitee,
+    removeDraftInvitee,
+    created,
   };
 }
 

@@ -39,3 +39,26 @@ export function deleteCalendar(token, id) {
     headers: authHeaders(token),
   });
 }
+
+export function addCalendarMember(token, id, body) {
+  return apiRequest(`/api/calendars/${id}/members`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify(body),
+  });
+}
+
+export function changeCalendarMemberRole(token, id, userId, role) {
+  return apiRequest(`/api/calendars/${id}/members/${userId}`, {
+    method: "PATCH",
+    headers: authHeaders(token),
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function removeCalendarMember(token, id, userId) {
+  return apiRequest(`/api/calendars/${id}/members/${userId}`, {
+    method: "DELETE",
+    headers: authHeaders(token),
+  });
+}

@@ -1,50 +1,37 @@
-import {
-  ACCESS_LABELS,
-  CALENDAR_COLOR_OPTIONS,
-} from "../utils/constants";
-import { getInitials } from "../utils/calendars";
+import "../styles/calendar-sharing.css";
+import InviteForm from "./InviteForm";
+import MemberRow from "./MemberRow";
 
-// Права колонка: запрошення, учасники та їхні кольори.
-// Колір можна змінити тільки собі (PATCH /calendars/:id/me).
 export default function CalendarSharing({
   calendar,
   currentUserId,
   onChangeMyColor,
+  onInvite,
+  onChangeRole,
+  onRemoveMember,
+  onLeave,
+  error,
 }) {
+  if (calendar.isMain || calendar.isHolidays) return null;
+
+  const isOwner = calendar.role === "owner";
+  const canInvite = isOwner;
+  const canLeave = !isOwner;
+
   return (
-    <section className="sharing">
+    <section className="sharing" id="sharing">
       <h2 className="sharing__title">Sharing</h2>
       <p className="sharing__hint">
         Each person sees these events in their own color.
       </p>
 
-      {/* Запрошення: на бекенді поки немає ендпоінта, тому форма вимкнена.
-          Коли з'явиться — підключимо onSubmit і прибрати disabled. */}
-      <form className="invite-form" onSubmit={(e) => e.preventDefault()}>
-        <input
-          className="field__input invite-form__email"
-          type="email"
-          name="email"
-          placeholder="name@example.com"
-          aria-label="Invite by email"
-          disabled
-        />
+      {error && (
+        <p className="sharing__error" role="alert">
+          {error}
+        </p>
+      )}
 
-        <select
-          className="field__input invite-form__access"
-          name="role"
-          aria-label="Access level"
-          defaultValue="editor"
-          disabled
-        >
-          <option value="editor">Can edit</option>
-          <option value="viewer">Can view</option>
-        </select>
-
-        <button className="button" type="submit" disabled>
-          Invite
-        </button>
-      </form>
+      {canInvite && <InviteForm onInvite={onInvite} />}
 
       <table className="sharing__table">
         <thead>
@@ -52,68 +39,37 @@ export default function CalendarSharing({
             <th scope="col">Person</th>
             <th scope="col">Access</th>
             <th scope="col">Their color</th>
+            {isOwner && <th scope="col">Manage</th>}
           </tr>
         </thead>
 
         <tbody>
-          {(calendar.members ?? []).map((member) => {
-            const isMe = member.user._id === currentUserId;
-            const color = member.eventColor ?? calendar.color;
-            const isCustomColor =
-              member.eventColor &&
-              !CALENDAR_COLOR_OPTIONS.some((o) => o.value === member.eventColor);
-
-            return (
-              <tr className="person-row" key={member.user._id}>
-                <td className="person">
-                  <span className="person__avatar" aria-hidden="true">
-                    {getInitials(member.user.name)}
-                  </span>
-                  <span className="person__info">
-                    <span className="person__name">
-                      {member.user.name}
-                      {isMe && " (you)"}
-                    </span>
-                    <span className="person__email">
-                      {isMe ? member.role : member.user.email}
-                    </span>
-                  </span>
-                </td>
-
-                <td className="person__access">{ACCESS_LABELS[member.role]}</td>
-
-                <td className="person__color">
-                  {/* --member-color — для CSS: background: var(--member-color) */}
-                  <span
-                    className="person__swatch"
-                    style={{ "--member-color": color }}
-                    aria-hidden="true"
-                  ></span>
-
-                  {isMe && (
-                    <select
-                      className="person__color-select"
-                      aria-label="My event color"
-                      value={member.eventColor ?? ""}
-                      onChange={(e) => onChangeMyColor(e.target.value)}
-                    >
-                      <option value="">Calendar color</option>
-                      {CALENDAR_COLOR_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                      {isCustomColor && (
-                        <option value={member.eventColor}>Custom</option>
-                      )}
-                    </select>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+          {(calendar.members ?? []).map((member) => (
+            <MemberRow
+              key={member.user._id}
+              member={member}
+              calendarColor={calendar.color}
+              isMe={member.user._id === currentUserId}
+              isOwner={isOwner}
+              onChangeRole={onChangeRole}
+              onChangeMyColor={onChangeMyColor}
+              onRemove={onRemoveMember}
+            />
+          ))}
         </tbody>
       </table>
+
+      {canLeave && (
+        <div className="sharing__leave">
+          <button
+            className="button button--danger"
+            type="button"
+            onClick={onLeave}
+          >
+            Leave calendar
+          </button>
+        </div>
+      )}
 
       <div className="sharing__levels">
         <h3 className="sharing__levels-title">Access levels</h3>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import "../styles/profile-panel.css";
+import ProfileInvitations from "./ProfileInvitations";
 import { THEMES } from "../utils/themes";
 import { getInitials } from "../utils/calendars";
 
@@ -102,6 +103,8 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout, them
             </Link>
           ))}
         </nav>
+
+        <ProfileInvitations onNavigate={onClose} />
 
         <section className="profile-panel__section">
           <p className="profile-panel__eyebrow">Appearance</p>

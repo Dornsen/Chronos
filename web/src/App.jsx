@@ -12,6 +12,7 @@ import Register from "./pages/Register";
 import Calendars from "./pages/Calendars";
 import CalendarSettings from "./pages/CalendarSettings";
 import EventCreate from "./pages/EventCreate";
+import Settings from "./pages/Settings";
 import CalendarCreate from "./components/CalendarCreate";
 import CalendarsHome from "./pages/calendar/CalendarsHome";
 import CalendarPage from "./pages/calendar/CalendarPage";
@@ -51,7 +52,7 @@ function AppRoutes() {
       />
 
       <Route element={<ProtectedRoute />}>
-        {/* календарні сторінки: папки + тиждень / місяць / рік (свій хедер) */}
+        {}
         <Route path="/" element={<CalendarsHome />} />
         <Route path="/calendar/:calendarId" element={<Navigate to="month" replace />} />
         <Route path="/calendar/:calendarId/:view" element={<CalendarPage />} />
@@ -61,12 +62,13 @@ function AppRoutes() {
         <Route path="/events/:id" element={<EventRedirect />} />
         <Route path="/events/:id/edit" element={<EventRedirect edit />} />
 
-        {/* хедер + пошук для всіх сторінок нижче */}
+        {}
         <Route element={<AppLayout />}>
           <Route path="/events/new" element={<EventCreate />} />
           <Route path="/calendars" element={<Calendars />} />
           <Route path="/calendars/new" element={<CalendarCreate />} />
           <Route path="/calendars/:id" element={<CalendarSettings />} />
+          <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>
 

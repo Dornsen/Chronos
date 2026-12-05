@@ -5,6 +5,11 @@ import CalendarSidebar from "../components/CalendarSidebar";
 import CalendarVisibility from "../components/CalendarVisibility";
 import { useCalendarSettingsPage } from "../hooks/useCalendarSettingsPage";
 
+
+function scrollToSharing() {
+  document.getElementById("sharing")?.scrollIntoView({ behavior: "smooth" });
+}
+
 export default function CalendarSettings() {
   const {
     activeId,
@@ -21,7 +26,15 @@ export default function CalendarSettings() {
     setMyColor,
     handleDelete,
     actionError,
+    invite,
+    changeMemberRole,
+    removeMember,
+    leave,
+    memberError,
   } = useCalendarSettingsPage();
+
+ 
+  const canShare = Boolean(calendar) && !calendar.isMain && !calendar.isHolidays;
 
   return (
     <div className="calendar-settings">
@@ -52,6 +65,17 @@ export default function CalendarSettings() {
                   Shared · {calendar.members.length}
                 </span>
               )}
+
+              {/* Шерити можна лише свої звичайні календарі (не Main / Holidays) */}
+              {canShare && calendar.role === "owner" && (
+                  <button
+                    className="button button--secondary calendar-settings__share"
+                    type="button"
+                    onClick={scrollToSharing}
+                  >
+                    Share
+                  </button>
+                )}
             </header>
 
             <CalendarGeneralForm calendar={calendar} onUpdate={update} />
@@ -66,16 +90,21 @@ export default function CalendarSettings() {
         )}
       </main>
 
-      <div className="calendar-settings__side">
-        {calendar && (
+      {canShare && (
+        <div className="calendar-settings__side">
           <CalendarSharing
             key={calendar._id}
             calendar={calendar}
             currentUserId={currentUserId}
             onChangeMyColor={setMyColor}
+            onInvite={invite}
+            onChangeRole={changeMemberRole}
+            onRemoveMember={removeMember}
+            onLeave={leave}
+            error={memberError}
           />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

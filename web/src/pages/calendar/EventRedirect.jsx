@@ -16,7 +16,10 @@ export default function EventRedirect({ edit = false }) {
     getEvent(token, id)
       .then(({ event }) => {
         if (cancelled) return;
-        const calendarId = typeof event.calendar === "object" ? event.calendar._id : event.calendar;
+        // An invitee isn't a member of the calendar → open "all" (it includes invited events).
+        const calendarId = event.myInvitation
+          ? "all"
+          : typeof event.calendar === "object" ? event.calendar._id : event.calendar;
         // all-day = floating date, timed = local time
         const day = event.allDay ? event.start.slice(0, 10) : dateKey(new Date(event.start));
         const view = readJSON(KEYS.lastView, "month");
