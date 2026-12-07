@@ -10,15 +10,31 @@ services:
   api:
     build: ./api
     restart: unless-stopped
+    # Secrets and optional settings (SMTP_*, MAIL_FROM, JWT_*, NAGER_*) come from api/.env.
+    # Values under "environment" below win over the file: they are the in-container addresses.
+    env_file:
+      - path: ./api/.env
+        required: false
     environment:
       PORT: 5000
       MONGO_URI: mongodb://mongo:27017/chronos
       CLIENT_ORIGIN: http://localhost:5173
-      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me}
     ports:
       - "5000:5000"
     depends_on:
       - mongo
+
+  web:
+    build:
+      context: ./web
+      args:
+        # Address the browser uses to reach the API (baked into the bundle at build time).
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000}
+    restart: unless-stopped
+    ports:
+      - "5173:80" # same origin as the dev server, so CLIENT_ORIGIN above matches
+    depends_on:
+      - api
 
 volumes:
   mongo-data:
