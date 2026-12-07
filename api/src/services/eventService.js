@@ -2,7 +2,7 @@ import { Calendar } from '../models/Calendar.js';
 import { Event } from '../models/Event.js';
 import { User } from '../models/User.js';
 import {
-  DEFAULT_ARRANGEMENT_MINUTES, EMAIL_REGEX, EVENT_CATEGORIES, HEX_COLOR_REGEX,
+  DEFAULT_ARRANGEMENT_MINUTES, EMAIL_REGEX, EVENT_CATEGORIES, HEX_COLOR_REGEX, REMINDER_MINUTES,
 } from '../config/constants.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
@@ -18,6 +18,7 @@ import { currentAndNextYear, ensureHolidays, yearsBetween } from './holidayServi
 // invitees are handled separately (stage 5); creator is always the current user.
 const EVENT_FIELDS = [
   'calendar', 'category', 'name', 'description', 'start', 'end', 'allDay', 'location', 'done', 'color',
+  'reminderMinutes',
 ];
 const DATE_FIELDS = ['start', 'end', 'allDay', 'category'];
 
@@ -300,6 +301,11 @@ function validateValueTypes(fields) {
   if ('color' in fields && fields.color !== null
     && !(typeof fields.color === 'string' && HEX_COLOR_REGEX.test(fields.color))) {
     details.color = 'Color must be a hex value like #3b82f6, or null';
+  }
+  // null turns the reminder off. Only exact numbers from the list ("30" is not 30).
+  if ('reminderMinutes' in fields && fields.reminderMinutes !== null
+    && !REMINDER_MINUTES.includes(fields.reminderMinutes)) {
+    details.reminderMinutes = `reminderMinutes must be null or one of: ${REMINDER_MINUTES.join(', ')}`;
   }
   if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
 }

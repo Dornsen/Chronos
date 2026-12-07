@@ -40,8 +40,12 @@ function getTransporter() {
  * message: { to, subject, text, html }
  * Returns true if the letter was handed to the SMTP server, false otherwise.
  */
+// Tests may only talk to a fake SMTP server on this machine, never to a real one.
+const isTestWithRealSmtp = () => process.env.NODE_ENV === 'test'
+  && !['127.0.0.1', 'localhost', '::1'].includes(env.smtp.host);
+
 export async function sendMail(message) {
-  if (!env.smtp.host) {
+  if (!env.smtp.host || isTestWithRealSmtp()) {
     outbox.push(message);
     if (outbox.length > OUTBOX_LIMIT) outbox.shift();
     if (process.env.NODE_ENV !== 'test') {

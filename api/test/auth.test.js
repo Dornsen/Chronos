@@ -2,7 +2,10 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { Calendar } from '../src/models/Calendar.js';
 import { User } from '../src/models/User.js';
-import { startTestServer, clearDb, makeRequest, registerUser } from './helpers.js';
+import { env } from '../src/config/env.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser, outbox, takeVerificationLink, openVerificationLink,
+} from './helpers.js';
 
 let server;
 let request;
@@ -26,11 +29,17 @@ const validUser = {
 };
 
 describe('POST /auth/register', () => {
-  it('creates a user and returns a token without the password hash', async () => {
+  it('creates an unconfirmed user: no token yet, a confirmation letter is sent', async () => {
     const res = await request('POST', '/auth/register', { body: validUser });
 
     assert.equal(res.status, 201);
-    assert.ok(res.body.token);
+    assert.equal(res.body.token, undefined);
+    assert.equal(res.body.verificationRequired, true);
+    assert.equal(res.body.emailSent, false); // no SMTP in tests
+    assert.equal(res.body.user.emailVerified, false);
+    assert.equal(res.body.user.emailVerifyTokenHash, undefined);
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0].to, 'ann@example.com');
     assert.equal(res.body.user.email, 'ann@example.com'); // normalized
     assert.equal(res.body.user.login, 'ann_lee'); // normalized
     assert.equal(res.body.user.name, 'Ann');
@@ -142,7 +151,7 @@ describe('POST /auth/register', () => {
 
 describe('POST /auth/login', () => {
   it('accepts a login in the "login" field (case-insensitive)', async () => {
-    await request('POST', '/auth/register', { body: validUser });
+    await registerUser(request, validUser);
     const res = await request('POST', '/auth/login', {
       body: { login: '  ANN_lee ', password: validUser.password },
     });
@@ -154,7 +163,7 @@ describe('POST /auth/login', () => {
   });
 
   it('accepts an email in the "login" field', async () => {
-    await request('POST', '/auth/register', { body: validUser });
+    await registerUser(request, validUser);
     const res = await request('POST', '/auth/login', {
       body: { login: 'ANN@EXAMPLE.COM', password: validUser.password },
     });
@@ -164,7 +173,7 @@ describe('POST /auth/login', () => {
   });
 
   it('still accepts the old { email, password } body', async () => {
-    await request('POST', '/auth/register', { body: validUser });
+    await registerUser(request, validUser);
     const res = await request('POST', '/auth/login', {
       body: { email: 'ANN@EXAMPLE.COM', password: validUser.password },
     });
@@ -186,7 +195,7 @@ describe('POST /auth/login', () => {
   });
 
   it('answers the same 401 for a wrong password and an unknown login', async () => {
-    await request('POST', '/auth/register', { body: validUser });
+    await registerUser(request, validUser);
 
     const wrongPassword = await request('POST', '/auth/login', {
       body: { login: validUser.login, password: 'wrong-password' },
@@ -271,5 +280,146 @@ describe('general errors', () => {
     const res = await request('GET', '/health');
     assert.equal(res.status, 200);
     assert.deepEqual(res.body, { status: 'ok' });
+  });
+});
+
+describe('email confirmation', () => {
+  const signUp = () => request('POST', '/auth/register', { body: validUser });
+  const logIn = () => request('POST', '/auth/login', { body: { login: validUser.login, password: validUser.password } });
+  const resend = (body) => request('POST', '/auth/resend-verification', { body });
+  const open = (link) => openVerificationLink(server.baseUrl, link);
+
+  it('login is refused with 403 until the email is confirmed', async () => {
+    await signUp();
+    const res = await logIn();
+
+    assert.equal(res.status, 403);
+    assert.equal(res.body.error, 'Email is not confirmed');
+    assert.match(res.body.details.email, /ann@example\.com/);
+  });
+
+  it('a wrong password still answers 401, not 403 (does not reveal the account)', async () => {
+    await signUp();
+    const res = await request('POST', '/auth/login', { body: { login: validUser.login, password: 'wrong-password' } });
+    assert.equal(res.status, 401);
+  });
+
+  it('the letter links to the API; opening it confirms and redirects to the login page', async () => {
+    await signUp();
+    const letter = outbox[0];
+    assert.equal(letter.subject, 'Confirm your email for Chronos');
+    assert.match(letter.text, /Hi Ann!/);
+    assert.match(letter.text, /24 hours/);
+
+    const link = takeVerificationLink('ann@example.com');
+    assert.ok(link.startsWith(`${env.apiPublicUrl}/api/auth/verify-email?token=`));
+
+    assert.equal(await open(link), `${env.clientOrigin}/login?verified=1`);
+    assert.equal((await User.findOne({ email: 'ann@example.com' })).emailVerified, true);
+
+    const res = await logIn();
+    assert.equal(res.status, 200);
+    assert.ok(res.body.token);
+    assert.equal(res.body.user.emailVerified, true);
+  });
+
+  it('opening the link twice says verified both times', async () => {
+    await signUp();
+    const link = takeVerificationLink('ann@example.com');
+    await open(link);
+    assert.equal(await open(link), `${env.clientOrigin}/login?verified=1`);
+  });
+
+  it('a wrong or missing token redirects with reason=invalid', async () => {
+    await signUp();
+    for (const search of ['?token=' + 'a'.repeat(64), '?token=xyz', '']) {
+      const res = await fetch(`${server.baseUrl}/auth/verify-email${search}`, { redirect: 'manual' });
+      assert.equal(res.status, 302);
+      assert.equal(res.headers.get('location'), `${env.clientOrigin}/login?verified=0&reason=invalid`);
+    }
+    assert.equal((await User.findOne({ email: 'ann@example.com' })).emailVerified, false);
+  });
+
+  it('an expired link redirects with reason=expired', async () => {
+    await signUp();
+    const link = takeVerificationLink('ann@example.com');
+    await User.updateOne({ email: 'ann@example.com' }, { $set: { emailVerifyExpires: new Date(Date.now() - 1000) } });
+
+    assert.equal(await open(link), `${env.clientOrigin}/login?verified=0&reason=expired`);
+    assert.equal((await logIn()).status, 403);
+  });
+
+  it('resend: a new letter by login or email; the old link stops working', async () => {
+    await signUp();
+    const oldLink = takeVerificationLink('ann@example.com');
+    // Skip the one-minute cooldown.
+    await User.updateOne({ email: 'ann@example.com' }, { $set: { emailVerifySentAt: new Date(Date.now() - 61_000) } });
+
+    const res = await resend({ login: 'ANN@example.com' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.emailSent, false);
+    const newLink = takeVerificationLink('ann@example.com');
+    assert.notEqual(newLink, oldLink);
+
+    assert.equal(await open(oldLink), `${env.clientOrigin}/login?verified=0&reason=invalid`);
+    assert.equal(await open(newLink), `${env.clientOrigin}/login?verified=1`);
+  });
+
+  it('resend: at most once a minute (429)', async () => {
+    await signUp();
+    const res = await resend({ login: validUser.login });
+    assert.equal(res.status, 429);
+    assert.match(res.body.error, /60 seconds/);
+  });
+
+  it('resend: 404 unknown, 409 already confirmed, 400 empty', async () => {
+    await registerUser(request, validUser);
+    assert.equal((await resend({ login: 'nobody_here' })).status, 404);
+    assert.equal((await resend({ login: validUser.login })).status, 409);
+    const empty = await resend({});
+    assert.equal(empty.status, 400);
+    assert.ok(empty.body.details.login);
+  });
+
+  it('invitations sent before sign-up are linked only after confirmation', async () => {
+    const owner = await registerUser(request);
+    const calendar = await Calendar.findOne({ 'members.user': owner.user._id, isMain: true });
+    const { body } = await request('POST', '/events', {
+      token: owner.token,
+      body: {
+        calendar: String(calendar._id), category: 'reminder', name: 'Party', start: '2026-12-05T10:00:00Z',
+      },
+    });
+    await request('POST', `/events/${body.event._id}/invitees`, { token: owner.token, body: { email: 'ann@example.com' } });
+
+    await signUp();
+    const before = await request('GET', `/events/${body.event._id}`, { token: owner.token });
+    assert.equal(before.body.event.invitees[0].user, null);
+
+    await open(takeVerificationLink('ann@example.com'));
+    const after = await request('GET', `/events/${body.event._id}`, { token: owner.token });
+    assert.ok(after.body.event.invitees[0].user);
+  });
+
+  it('EMAIL_VERIFICATION=off: sign-up returns a token right away', async () => {
+    env.emailVerification = false;
+    try {
+      const res = await signUp();
+      assert.equal(res.status, 201);
+      assert.ok(res.body.token);
+      assert.equal(res.body.verificationRequired, false);
+      assert.equal(res.body.user.emailVerified, true);
+      assert.equal(outbox.length, 0);
+      assert.equal((await logIn()).status, 200);
+    } finally {
+      env.emailVerification = true;
+    }
+  });
+
+  it('users created before confirmation existed are marked confirmed on start', async () => {
+    const { markExistingUsersVerified } = await import('../src/services/authService.js');
+    await User.collection.insertOne({ email: 'old@example.com', login: 'old_user', passwordHash: 'x', name: 'Old' });
+    await markExistingUsersVerified();
+    assert.equal((await User.findOne({ email: 'old@example.com' })).emailVerified, true);
   });
 });

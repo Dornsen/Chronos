@@ -6,6 +6,15 @@ if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production');
 }
 
+const smtpPort = Number(process.env.SMTP_PORT) || 587;
+const smtpSecure = process.env.SMTP_SECURE;
+// A classic mistake that only shows up later as "wrong version number" on every letter.
+if (process.env.SMTP_HOST && ((smtpPort === 587 && smtpSecure === 'true')
+  || (smtpPort === 465 && smtpSecure === 'false'))) {
+  console.warn(`SMTP_PORT=${smtpPort} with SMTP_SECURE=${smtpSecure} will not work: `
+    + 'use 465 with SMTP_SECURE=true, or 587 with SMTP_SECURE=false');
+}
+
 export const env = {
   isProduction,
   port: Number(process.env.PORT) || 5000,
@@ -19,10 +28,17 @@ export const env = {
   // Email. Without SMTP_HOST letters are not sent, only logged (see services/mailer.js).
   smtp: {
     host: process.env.SMTP_HOST || '',
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === 'true', // true for port 465
+    port: smtpPort,
+    // true = TLS from the first byte (port 465); false = STARTTLS (port 587).
+    // Not set: chosen by the port.
+    secure: smtpSecure ? smtpSecure === 'true' : smtpPort === 465,
     user: process.env.SMTP_USER || '',
     pass: process.env.SMTP_PASS || '',
   },
   mailFrom: process.env.MAIL_FROM || 'Chronos <no-reply@chronos.local>',
+  // New accounts must confirm their email before the first login.
+  // EMAIL_VERIFICATION=off turns it off (sign-up logs in right away, as before).
+  emailVerification: process.env.EMAIL_VERIFICATION !== 'off',
+  // How the browser reaches this API: the confirmation link in the letter points here.
+  apiPublicUrl: process.env.API_PUBLIC_URL || `http://localhost:${Number(process.env.PORT) || 5000}`,
 };

@@ -272,7 +272,12 @@ function startFakeSmtp() {
 }
 
 describe('real SMTP delivery', () => {
-  const savedSmtp = { ...env.smtp };
+  // Saved in a hook, not at file load: by then startTestServer() has emptied the
+  // settings. Saving at load time would bring back the real SMTP from api/.env.
+  let savedSmtp;
+  before(() => {
+    savedSmtp = { ...env.smtp };
+  });
   afterEach(() => {
     env.smtp = { ...savedSmtp };
   });

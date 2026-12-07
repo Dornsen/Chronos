@@ -48,6 +48,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 500,
     },
+    // false until the link from the confirmation letter is opened; login is refused till then.
+    // Accounts created before this field existed are marked true on server start.
+    emailVerified: { type: Boolean, default: false },
+    // Confirmation link: only the SHA-256 of the token is stored, so a leaked database
+    // does not give working links. Never returned by default.
+    emailVerifyTokenHash: { type: String, select: false },
+    emailVerifyExpires: { type: Date, select: false },
+    emailVerifySentAt: { type: Date, select: false },
   },
   { timestamps: true },
 );
@@ -55,9 +63,15 @@ const userSchema = new mongoose.Schema(
 userSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.passwordHash;
+    delete ret.emailVerifyTokenHash;
+    delete ret.emailVerifyExpires;
+    delete ret.emailVerifySentAt;
     delete ret.__v;
     return ret;
   },
 });
+
+// Looked up when the confirmation link is opened.
+userSchema.index({ emailVerifyTokenHash: 1 }, { sparse: true });
 
 export const User = mongoose.model('User', userSchema);

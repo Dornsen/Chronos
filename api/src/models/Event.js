@@ -5,6 +5,7 @@ import {
   EVENT_CATEGORIES,
   HEX_COLOR_REGEX,
   INVITE_STATUSES,
+  REMINDER_MINUTES,
 } from '../config/constants.js';
 
 const inviteeSchema = new mongoose.Schema(
@@ -69,6 +70,16 @@ const eventSchema = new mongoose.Schema(
       match: [HEX_COLOR_REGEX, 'Color must be a hex value like #3b82f6'],
     },
     invitees: { type: [inviteeSchema], default: [] },
+    // Email reminder N minutes before start (see REMINDER_MINUTES); null = no reminder.
+    reminderMinutes: {
+      type: Number,
+      default: null,
+      enum: { values: [...REMINDER_MINUTES, null], message: 'Unsupported reminder time' },
+    },
+    // Internal, not in the API response. remindAt = start - reminderMinutes,
+    // reminderSent = the letters went out. Both are recomputed by the hook below.
+    remindAt: { type: Date, default: null },
+    reminderSent: { type: Boolean, default: false },
     // Set only on events generated from the holidays API ("UA:2026-04-12:Easter Sunday").
     // Never accepted from clients. Not part of the API response.
     holidayKey: { type: String },
@@ -91,6 +102,12 @@ eventSchema.index(
   { unique: true, partialFilterExpression: { holidayKey: { $type: 'string' } } },
 );
 
+// The reminder worker looks only at reminders that are not sent yet, by time.
+eventSchema.index(
+  { remindAt: 1 },
+  { partialFilterExpression: { reminderSent: false, remindAt: { $type: 'date' } } },
+);
+
 // Safety net for events created without the service (e.g. seeds, tests).
 // The service computes start/end itself: see eventService.resolveDates().
 eventSchema.pre('validate', function normalizeEnd() {
@@ -108,12 +125,23 @@ eventSchema.pre('validate', function normalizeEnd() {
 
   if (this.category !== 'arrangement') this.location = undefined;
   if (this.category !== 'task') this.done = undefined;
+
+  // New event, moved event or a new reminder time: schedule the reminder again,
+  // so a moved event reminds once more at its new time.
+  if (this.isNew || this.isModified('start') || this.isModified('reminderMinutes')) {
+    this.remindAt = this.reminderMinutes === null || this.reminderMinutes === undefined
+      ? null
+      : new Date(this.start.getTime() - this.reminderMinutes * 60_000);
+    this.reminderSent = false;
+  }
 });
 
 eventSchema.set('toJSON', {
   transform(doc, ret) {
     delete ret.__v;
     delete ret.holidayKey;
+    delete ret.remindAt;
+    delete ret.reminderSent;
     return ret;
   },
 });

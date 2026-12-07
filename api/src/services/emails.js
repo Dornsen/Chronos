@@ -97,3 +97,53 @@ export function calendarSharedEmail({ to, calendar, owner, role }) {
 
   return { to, subject: `${owner.name} shared "${calendar.name}" with you`, ...layout(paragraphs, link) };
 }
+
+// "in 30 minutes", "in 2 hours", "in 1 day"; "now" when it is (almost) time.
+export function formatTimeLeft(ms) {
+  const minutes = Math.round(ms / 60_000);
+  if (minutes <= 0) return 'now';
+  const plural = (n, unit) => `in ${n} ${unit}${n === 1 ? '' : 's'}`;
+  if (minutes < 60) return plural(minutes, 'minute');
+  if (minutes < 24 * 60 && minutes % 60 === 0) return plural(minutes / 60, 'hour');
+  if (minutes < 24 * 60) return `in ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return plural(Math.round(minutes / (24 * 60)), 'day');
+}
+
+// Reminder before an event. now: when the letter is sent (for "starts in ...").
+export function reminderEmail({ to, event, calendar, now }) {
+  const left = formatTimeLeft(event.start - now);
+  const starts = event.category === 'task' ? 'is due' : 'starts';
+  const summary = event.allDay
+    ? `"${event.name}" is on ${formatWhen(event)}.`
+    : `"${event.name}" ${starts} ${left}.`;
+  const summaryHtml = event.allDay
+    ? `<b>${escapeHtml(event.name)}</b> is on ${escapeHtml(formatWhen(event))}.`
+    : `<b>${escapeHtml(event.name)}</b> ${starts} ${left}.`;
+
+  const paragraphs = [para(summary, summaryHtml)];
+  if (!event.allDay) paragraphs.push(para(`When: ${formatWhen(event)}`));
+  if (event.location) paragraphs.push(para(`Where: ${event.location}`));
+  paragraphs.push(para(`Calendar: ${calendar.name}`));
+  if (event.description) paragraphs.push(para(event.description));
+
+  const link = { label: 'Open the event', url: `${env.clientOrigin}/events/${event._id}` };
+  const subject = event.allDay
+    ? `Reminder: ${event.name}`
+    : `Reminder: ${event.name} ${left === 'now' ? 'now' : left}`;
+
+  return { to, subject, ...layout(paragraphs, link) };
+}
+
+// Confirmation of the email address after sign-up.
+export function verificationEmail({ to, name, url, hours }) {
+  const paragraphs = [
+    para(`Hi ${name}!`, `Hi <b>${escapeHtml(name)}</b>!`),
+    para(`Confirm your email to finish signing up for ${APP_NAME}. The link works for ${hours} hours.`),
+    para("If you didn't sign up, just ignore this letter."),
+  ];
+  return {
+    to,
+    subject: `Confirm your email for ${APP_NAME}`,
+    ...layout(paragraphs, { label: 'Confirm email', url }),
+  };
+}
