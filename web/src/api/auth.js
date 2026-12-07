@@ -22,3 +22,11 @@ export function getCurrentUser(token) {
     },
   });
 }
+
+// login: login or email. Answers { emailSent }; 429 if asked less than a minute ago.
+export function resendVerification(login) {
+  return apiRequest("/api/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ login }),
+  });
+}

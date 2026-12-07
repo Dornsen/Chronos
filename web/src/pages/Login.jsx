@@ -1,7 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useSearchParams } from "react-router-dom";
 
 import "../styles/auth.css";
 import AuthArt from "../components/AuthArt";
+import VerifyEmailNotice from "../components/VerifyEmailNotice";
 import { useLoginForm } from "../hooks/useLoginForm";
 
 export default function Login() {
@@ -14,7 +15,20 @@ export default function Login() {
     submitting,
     showPassword,
     toggleShowPassword,
+    unverifiedLogin,
   } = useLoginForm();
+
+  // The link from the confirmation letter brings the user here:
+  // ?verified=1, or ?verified=0&reason=expired|invalid.
+  const [params] = useSearchParams();
+  const verified = params.get("verified");
+  const verifyMessage = verified === "1"
+    ? "Email confirmed. You can sign in now."
+    : verified === "0" && params.get("reason") === "expired"
+      ? "The confirmation link has expired. Sign in to get a new one."
+      : verified === "0"
+        ? "The confirmation link is invalid or was replaced by a newer letter."
+        : "";
 
   return (
     <main className="auth">
@@ -47,11 +61,19 @@ export default function Login() {
           <h2 className="auth-form__title">Welcome back</h2>
           <p className="auth-form__hint">Sign in to see this week in focus.</p>
 
+          {verifyMessage && !error && (
+            <p className="auth-form__hint" role="status">
+              {verifyMessage}
+            </p>
+          )}
+
           {error && (
             <p className="auth-form__error" role="alert">
               {error}
             </p>
           )}
+
+          {unverifiedLogin && <VerifyEmailNotice login={unverifiedLogin} />}
 
           <div className="field">
             <label className="field__label" htmlFor="login">

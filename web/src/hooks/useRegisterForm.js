@@ -10,6 +10,8 @@ export function useRegisterForm({ invite = null } = {}) {
   const { register } = useAuth();
   const navigate = useTransitionNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  // { login, email } after sign-up when the email must be confirmed first.
+  const [pendingVerification, setPendingVerification] = useState(null);
 
   const form = useForm({
     initialValues: {
@@ -21,19 +23,24 @@ export function useRegisterForm({ invite = null } = {}) {
     },
     validate: validateRegister,
     onSubmit: async (values) => {
-      await register({
+      const data = await register({
         name: values.name.trim(),
         email: values.email.trim(),
         login: values.login.trim().toLowerCase(),
         password: values.password,
         region: values.region.trim().toUpperCase(),
       });
+      if (data.verificationRequired) {
+        setPendingVerification({ login: data.user.login, email: data.user.email });
+        return;
+      }
       navigate("/", { replace: true });
     },
   });
 
   return {
     ...form,
+    pendingVerification,
     showPassword,
     toggleShowPassword: () => setShowPassword((v) => !v),
   };

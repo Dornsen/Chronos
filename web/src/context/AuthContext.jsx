@@ -58,11 +58,14 @@ export function AuthProvider({ children }) {
   async function register(userData) {
     const data = await registerUser(userData);
 
+    // Email confirmation is on: no token until the link from the letter is opened.
+    if (!data.token) return data;
+
     localStorage.setItem(TOKEN_KEY, data.token);
     setToken(data.token);
     setUser(data.user);
 
-    return data.user;
+    return data;
   }
 
   async function updateProfile(body) {

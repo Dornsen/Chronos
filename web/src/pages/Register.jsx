@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 
 import "../styles/auth.css";
 import AuthArt from "../components/AuthArt";
+import VerifyEmailNotice from "../components/VerifyEmailNotice";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 
 // Дані інвайту. Поки немає ендпоінта — null (звичайна реєстрація).
@@ -17,6 +18,7 @@ export default function Register() {
     submitting,
     showPassword,
     toggleShowPassword,
+    pendingVerification,
   } = useRegisterForm({ invite });
 
   return (
@@ -46,6 +48,15 @@ export default function Register() {
           </NavLink>
         </nav>
 
+        {pendingVerification ? (
+          <div className="auth-form">
+            <h2 className="auth-form__title">Check your email</h2>
+            <VerifyEmailNotice
+              login={pendingVerification.login}
+              email={pendingVerification.email}
+            />
+          </div>
+        ) : (
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <h2 className="auth-form__title">
             {invite ? `Join ${invite.workspace}` : "Create account"}
@@ -188,6 +199,7 @@ export default function Register() {
                 : "Create account →"}
           </button>
         </form>
+        )}
       </section>
     </main>
   );
