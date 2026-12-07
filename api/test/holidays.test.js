@@ -1,10 +1,14 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import { Calendar } from '../src/models/Calendar.js';
 import { Event } from '../src/models/Event.js';
 import { HolidayCache } from '../src/models/HolidayCache.js';
 import { resetHolidayState } from '../src/services/holidayService.js';
-import { startTestServer, clearDb, makeRequest, registerUser, fakeNager } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser, fakeNager,
+} from './helpers.js';
 
 let server;
 let request;
@@ -197,7 +201,9 @@ describe('holidays API unavailable', () => {
   it('accepts any well-formed region when the country list cannot be loaded', async () => {
     fakeNager.down = true;
     const res = await request('POST', '/auth/register', {
-      body: { email: 'fr@example.com', login: 'fr_user', password: 'password123', name: 'Fr', region: 'FR' },
+      body: {
+        email: 'fr@example.com', login: 'fr_user', password: 'password123', name: 'Fr', region: 'FR',
+      },
     });
     assert.equal(res.status, 201);
   });
@@ -206,7 +212,9 @@ describe('holidays API unavailable', () => {
 describe('region validation on register', () => {
   it('rejects a country the holidays API does not know', async () => {
     const res = await request('POST', '/auth/register', {
-      body: { email: 'x@example.com', login: 'x_user', password: 'password123', name: 'Xx', region: 'XX' },
+      body: {
+        email: 'x@example.com', login: 'x_user', password: 'password123', name: 'Xx', region: 'XX',
+      },
     });
 
     assert.equal(res.status, 400);
@@ -231,7 +239,7 @@ describe('PATCH /users/me', () => {
     assert.equal(calendar.name, 'Holidays (DE)');
     assert.equal(calendar.holidayCountry, undefined); // internal field, not in the API
 
-    const events = (await request('GET', range(`${Y}-01-01`, `${Y + 1}-01-01`), { token })).body.events;
+    const { events } = (await request('GET', range(`${Y}-01-01`, `${Y + 1}-01-01`), { token })).body;
     assert.deepEqual(events.map((e) => e.name), ['Tag der Deutschen Einheit']);
   });
 

@@ -1,7 +1,11 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import { Event } from '../src/models/Event.js';
-import { startTestServer, clearDb, makeRequest, registerUser } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser,
+} from './helpers.js';
 
 let server;
 let request;
@@ -23,7 +27,9 @@ async function setup() {
   const ann = await registerUser(request);
   const bob = await registerUser(request);
   const res = await request('POST', '/calendars', { token: owner.token, body: { name: 'Team', color: '#123456' } });
-  return { id: res.body.calendar._id, owner, ann, bob };
+  return {
+    id: res.body.calendar._id, owner, ann, bob,
+  };
 }
 
 const add = (id, token, body) => request('POST', `/calendars/${id}/members`, { token, body });
@@ -67,7 +73,9 @@ describe('POST /calendars/:id/members', () => {
   });
 
   it('only the owner can add: editor gets 403, outsider 404', async () => {
-    const { id, owner, ann, bob } = await setup();
+    const {
+      id, owner, ann, bob,
+    } = await setup();
     await add(id, owner.token, { email: ann.user.email, role: 'editor' });
 
     assert.equal((await add(id, ann.token, { email: bob.user.email })).status, 403);
@@ -102,13 +110,13 @@ describe('POST /calendars/:id/members', () => {
     ]);
 
     assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
-    const calendar = (await request('GET', `/calendars/${id}`, { token: owner.token })).body.calendar;
+    const { calendar } = (await request('GET', `/calendars/${id}`, { token: owner.token })).body;
     assert.equal(calendar.members.length, 2);
   });
 
   it('cannot share the main or the holidays calendar', async () => {
     const { owner, ann } = await setup();
-    const calendars = (await request('GET', '/calendars', { token: owner.token })).body.calendars;
+    const { calendars } = (await request('GET', '/calendars', { token: owner.token })).body;
 
     for (const c of calendars.filter((x) => x.isMain || x.isHolidays)) {
       assert.equal((await add(c._id, owner.token, { email: ann.user.email })).status, 403);
@@ -146,7 +154,9 @@ describe('PATCH /calendars/:id/members/:userId', () => {
   });
 
   it('only the owner can change roles', async () => {
-    const { id, owner, ann, bob } = await setup();
+    const {
+      id, owner, ann, bob,
+    } = await setup();
     await add(id, owner.token, { email: ann.user.email, role: 'editor' });
     await add(id, owner.token, { email: bob.user.email });
 
@@ -179,7 +189,7 @@ describe('DELETE /calendars/:id/members/:userId', () => {
     const { id, owner, ann } = await setup();
     await add(id, owner.token, { email: ann.user.email, role: 'editor' });
     await request('PATCH', `/calendars/${id}/me`, { token: ann.token, body: { eventColor: '#ff0000' } });
-    const event = (await request('POST', '/events', { token: ann.token, body: meeting(id) })).body.event;
+    const { event } = (await request('POST', '/events', { token: ann.token, body: meeting(id) })).body;
 
     const res = await remove(id, ann.user._id, owner.token);
     assert.equal(res.status, 200);
@@ -196,7 +206,9 @@ describe('DELETE /calendars/:id/members/:userId', () => {
   });
 
   it('only the owner can remove others', async () => {
-    const { id, owner, ann, bob } = await setup();
+    const {
+      id, owner, ann, bob,
+    } = await setup();
     await add(id, owner.token, { email: ann.user.email, role: 'editor' });
     await add(id, owner.token, { email: bob.user.email });
 
@@ -210,14 +222,16 @@ describe('DELETE /calendars/:id/members/:userId', () => {
   });
 
   it('a member leaves with "me" or their own id (204)', async () => {
-    const { id, owner, ann, bob } = await setup();
+    const {
+      id, owner, ann, bob,
+    } = await setup();
     await add(id, owner.token, { email: ann.user.email });
     await add(id, owner.token, { email: bob.user.email, role: 'editor' });
 
     assert.equal((await remove(id, 'me', ann.token)).status, 204);
     assert.equal((await remove(id, bob.user._id, bob.token)).status, 204);
 
-    const calendar = (await request('GET', `/calendars/${id}`, { token: owner.token })).body.calendar;
+    const { calendar } = (await request('GET', `/calendars/${id}`, { token: owner.token })).body;
     assert.equal(calendar.members.length, 1);
     assert.equal((await request('GET', `/calendars/${id}`, { token: ann.token })).status, 404);
   });

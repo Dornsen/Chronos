@@ -1,11 +1,15 @@
-import { describe, it, before, after, beforeEach, afterEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach, afterEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { once } from 'node:events';
 import { Calendar } from '../src/models/Calendar.js';
 import { env } from '../src/config/env.js';
 import { escapeHtml, formatWhen } from '../src/services/emails.js';
-import { startTestServer, clearDb, makeRequest, registerUser, outbox } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser, outbox,
+} from './helpers.js';
 
 let server;
 let request;
@@ -48,7 +52,9 @@ async function setup() {
     },
   });
   outbox.length = 0;
-  return { calendarId: String(calendar._id), event: res.body.event, owner, editor, viewer, guest };
+  return {
+    calendarId: String(calendar._id), event: res.body.event, owner, editor, viewer, guest,
+  };
 }
 
 const invite = (eventId, token, email) => request('POST', `/events/${eventId}/invitees`, { token, body: { email } });
@@ -87,7 +93,9 @@ describe('POST /events/:id/invitees', () => {
   });
 
   it('an editor may invite; a viewer and an outsider may not', async () => {
-    const { event, editor, viewer, guest } = await setup();
+    const {
+      event, editor, viewer, guest,
+    } = await setup();
 
     assert.equal((await invite(event._id, editor.token, 'a@example.com')).status, 201);
     assert.equal((await invite(event._id, viewer.token, 'b@example.com')).status, 403);
@@ -136,7 +144,9 @@ describe('what an invited user can do', () => {
   });
 
   it('cannot edit, delete, invite others or see the calendar', async () => {
-    const { calendarId, event, owner, guest } = await setup();
+    const {
+      calendarId, event, owner, guest,
+    } = await setup();
     await invite(event._id, owner.token, guest.user.email);
 
     assert.equal((await request('PATCH', `/events/${event._id}`, { token: guest.token, body: { name: 'x' } })).status, 403);
@@ -167,7 +177,9 @@ describe('what an invited user can do', () => {
   });
 
   it('answer: 400 for a bad status, 404 when not invited', async () => {
-    const { event, owner, viewer, guest } = await setup();
+    const {
+      event, owner, viewer, guest,
+    } = await setup();
     await invite(event._id, owner.token, guest.user.email);
 
     for (const status of ['pending', 'maybe', undefined]) {
@@ -202,7 +214,9 @@ describe('what an invited user can do', () => {
 
 describe('DELETE /events/:id/invitees/:email', () => {
   it('editor withdraws an invitation; the guest loses access', async () => {
-    const { event, owner, editor, guest } = await setup();
+    const {
+      event, owner, editor, guest,
+    } = await setup();
     await invite(event._id, owner.token, guest.user.email);
 
     const res = await request('DELETE', `/events/${event._id}/invitees/${encodeURIComponent(guest.user.email.toUpperCase())}`, { token: editor.token });
@@ -225,7 +239,7 @@ describe('calendar sharing letter', () => {
   it('a new member gets a letter', async () => {
     const owner = await registerUser(request, { name: 'Owner Ann' });
     const bob = await registerUser(request);
-    const calendar = (await request('POST', '/calendars', { token: owner.token, body: { name: 'Gym' } })).body.calendar;
+    const { calendar } = (await request('POST', '/calendars', { token: owner.token, body: { name: 'Gym' } })).body;
 
     const res = await request('POST', `/calendars/${calendar._id}/members`, {
       token: owner.token, body: { email: bob.user.email, role: 'editor' },
@@ -286,7 +300,9 @@ describe('real SMTP delivery', () => {
     const { event, owner, guest } = await setup();
     const { srv, received } = startFakeSmtp();
     await once(srv, 'listening');
-    env.smtp = { host: '127.0.0.1', port: srv.address().port, secure: false, user: '', pass: '' };
+    env.smtp = {
+      host: '127.0.0.1', port: srv.address().port, secure: false, user: '', pass: '',
+    };
 
     try {
       const res = await invite(event._id, owner.token, guest.user.email);
@@ -305,9 +321,11 @@ describe('real SMTP delivery', () => {
     // Nothing listens on this port.
     const probe = net.createServer().listen(0, '127.0.0.1');
     await once(probe, 'listening');
-    const port = probe.address().port;
+    const { port } = probe.address();
     await new Promise((resolve) => { probe.close(resolve); });
-    env.smtp = { host: '127.0.0.1', port, secure: false, user: '', pass: '' };
+    env.smtp = {
+      host: '127.0.0.1', port, secure: false, user: '', pass: '',
+    };
 
     const res = await invite(event._id, owner.token, guest.user.email);
     assert.equal(res.status, 201);
@@ -321,7 +339,9 @@ describe('letter helpers', () => {
   // ICU version bundled with Node, so only the meaningful parts are checked.
   it('formats timed, all-day, multi-day and point-in-time events', () => {
     const d = (s) => new Date(s);
-    const when = (start, end, allDay = false) => formatWhen({ start: d(start), end: d(end), allDay });
+    const when = (start, end, allDay = false) => formatWhen({
+      start: d(start), end: d(end), allDay,
+    });
 
     assert.match(when('2026-12-05T08:00:00Z', '2026-12-05T09:30:00Z'), /^Saturday,? 5 December 2026.* 08:00 – 09:30 UTC$/);
     assert.match(when('2026-12-05T00:00:00Z', '2026-12-05T23:59:59.999Z', true), /^Saturday,? 5 December 2026 \(all day\)$/);

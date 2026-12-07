@@ -3,7 +3,9 @@ import { Calendar } from '../models/Calendar.js';
 import { Event } from '../models/Event.js';
 import { HolidayCache } from '../models/HolidayCache.js';
 import { User } from '../models/User.js';
+import { inSeries } from '../utils/async.js';
 import { endOfUtcDay, parseDay } from '../utils/dates.js';
+import { deleteCalendarEventNotes } from './noteService.js';
 
 /*
  * Public holidays from Nager.Date (https://date.nager.at), stored as ordinary
@@ -85,22 +87,22 @@ export async function isCountrySupported(code) {
 // (Nager lists some days twice with different types).
 function normalize(raw) {
   const seen = new Set();
-  const result = [];
-
-  for (const h of raw) {
-    if (!h || h.global !== true || !parseDay(h.date) || typeof h.name !== 'string') continue;
+  const isNew = (h) => {
     const key = `${h.date}|${h.name}`;
-    if (seen.has(key)) continue;
+    if (seen.has(key)) return false;
     seen.add(key);
+    return true;
+  };
 
-    result.push({
+  return raw
+    .filter((h) => h && h.global === true && parseDay(h.date) && typeof h.name === 'string')
+    .filter(isNew)
+    .map((h) => ({
       date: h.date,
       name: h.name.slice(0, MAX_NAME_LENGTH),
       localName: (typeof h.localName === 'string' && h.localName.trim() ? h.localName : h.name)
         .slice(0, MAX_NAME_LENGTH),
-    });
-  }
-  return result;
+    }));
 }
 
 /**
@@ -197,7 +199,7 @@ async function countryOf(calendar) {
   const country = owner?.region;
   if (country) {
     await Calendar.updateOne({ _id: calendar._id }, { $set: { holidayCountry: country } });
-    calendar.holidayCountry = country;
+    calendar.set('holidayCountry', country); // keep the loaded document in step
   }
   return country ?? null;
 }
@@ -211,9 +213,11 @@ async function ensureCalendarYears(calendar, years) {
     const done = calendar.holidayYears ?? [];
     const missing = years.filter((y) => Math.abs(y - now) <= YEAR_WINDOW && !done.includes(y));
 
-    for (const year of missing) {
-      if (!(await syncYear(calendar, country, year))) break; // API down: try next time
-    }
+    // One year after another; once the API fails, the rest waits for the next time.
+    let apiDown = false;
+    await inSeries(missing, async (year) => {
+      if (!apiDown) apiDown = !(await syncYear(calendar, country, year));
+    });
   } catch (err) {
     console.error('Holiday sync failed:', err);
   }
@@ -252,6 +256,7 @@ export async function switchHolidayCountry(user) {
   if (!calendar) return;
 
   await Event.deleteMany({ calendar: calendar._id });
+  await deleteCalendarEventNotes(calendar._id);
   calendar.name = `Holidays (${user.region})`;
   calendar.holidayCountry = user.region;
   calendar.holidayYears = [];

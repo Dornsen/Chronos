@@ -1,9 +1,13 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { Calendar } from '../src/models/Calendar.js';
 import { Event } from '../src/models/Event.js';
-import { startTestServer, clearDb, makeRequest, registerUser } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser,
+} from './helpers.js';
 
 let server;
 let request;
@@ -35,7 +39,9 @@ async function setupShared() {
     ],
   });
 
-  return { id: String(calendar._id), owner, editor, viewer, outsider };
+  return {
+    id: String(calendar._id), owner, editor, viewer, outsider,
+  };
 }
 
 async function myCalendars(token) {
@@ -198,7 +204,9 @@ describe('PATCH /calendars/:id', () => {
   });
 
   it('forbids editor and viewer, hides the calendar from outsiders', async () => {
-    const { id, editor, viewer, outsider } = await setupShared();
+    const {
+      id, editor, viewer, outsider,
+    } = await setupShared();
     const body = { name: 'Nope' };
 
     assert.equal((await request('PATCH', `/calendars/${id}`, { token: editor.token, body })).status, 403);
@@ -343,7 +351,9 @@ describe('DELETE /calendars/:id', () => {
   });
 
   it('forbids editor and viewer, 404 for outsiders', async () => {
-    const { id, editor, viewer, outsider } = await setupShared();
+    const {
+      id, editor, viewer, outsider,
+    } = await setupShared();
 
     assert.equal((await request('DELETE', `/calendars/${id}`, { token: editor.token })).status, 403);
     assert.equal((await request('DELETE', `/calendars/${id}`, { token: viewer.token })).status, 403);

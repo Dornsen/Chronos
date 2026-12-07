@@ -11,8 +11,9 @@ function toResponse(err) {
   }
 
   if (err instanceof mongoose.Error.ValidationError) {
-    const details = {};
-    for (const [field, e] of Object.entries(err.errors)) details[field] = e.message;
+    const details = Object.fromEntries(
+      Object.entries(err.errors).map(([field, e]) => [field, e.message]),
+    );
     return { status: 400, body: { error: 'Validation failed', details } };
   }
 

@@ -1,10 +1,18 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import { Calendar } from '../src/models/Calendar.js';
 import { User } from '../src/models/User.js';
 import { env } from '../src/config/env.js';
 import {
-  startTestServer, clearDb, makeRequest, registerUser, outbox, takeVerificationLink, openVerificationLink,
+  startTestServer,
+  clearDb,
+  makeRequest,
+  registerUser,
+  outbox,
+  takeVerificationLink,
+  openVerificationLink,
 } from './helpers.js';
 
 let server;
@@ -332,7 +340,7 @@ describe('email confirmation', () => {
 
   it('a wrong or missing token redirects with reason=invalid', async () => {
     await signUp();
-    for (const search of ['?token=' + 'a'.repeat(64), '?token=xyz', '']) {
+    for (const search of [`?token=${'a'.repeat(64)}`, '?token=xyz', '']) {
       const res = await fetch(`${server.baseUrl}/auth/verify-email${search}`, { redirect: 'manual' });
       assert.equal(res.status, 302);
       assert.equal(res.headers.get('location'), `${env.clientOrigin}/login?verified=0&reason=invalid`);
@@ -393,12 +401,12 @@ describe('email confirmation', () => {
     await request('POST', `/events/${body.event._id}/invitees`, { token: owner.token, body: { email: 'ann@example.com' } });
 
     await signUp();
-    const before = await request('GET', `/events/${body.event._id}`, { token: owner.token });
-    assert.equal(before.body.event.invitees[0].user, null);
+    const unconfirmed = await request('GET', `/events/${body.event._id}`, { token: owner.token });
+    assert.equal(unconfirmed.body.event.invitees[0].user, null);
 
     await open(takeVerificationLink('ann@example.com'));
-    const after = await request('GET', `/events/${body.event._id}`, { token: owner.token });
-    assert.ok(after.body.event.invitees[0].user);
+    const confirmed = await request('GET', `/events/${body.event._id}`, { token: owner.token });
+    assert.ok(confirmed.body.event.invitees[0].user);
   });
 
   it('EMAIL_VERIFICATION=off: sign-up returns a token right away', async () => {
@@ -418,8 +426,34 @@ describe('email confirmation', () => {
 
   it('users created before confirmation existed are marked confirmed on start', async () => {
     const { markExistingUsersVerified } = await import('../src/services/authService.js');
-    await User.collection.insertOne({ email: 'old@example.com', login: 'old_user', passwordHash: 'x', name: 'Old' });
+    await User.collection.insertOne({
+      email: 'old@example.com', login: 'old_user', passwordHash: 'x', name: 'Old',
+    });
     await markExistingUsersVerified();
     assert.equal((await User.findOne({ email: 'old@example.com' })).emailVerified, true);
+  });
+});
+
+describe('rate limit on /auth', () => {
+  it('answers 429 { error } after the limit, GET /auth/me is not limited', async () => {
+    const { user, token } = await registerUser(request);
+    env.authRateLimit = 3;
+    try {
+      const attempt = () => request('POST', '/auth/login', { body: { login: 'nobody_here', password: 'wrong-password' } });
+      for (let i = 0; i < 3; i += 1) assert.equal((await attempt()).status, 401);
+
+      const blocked = await attempt();
+      assert.equal(blocked.status, 429);
+      assert.deepEqual(blocked.body, { error: 'Too many attempts, try again in a minute' });
+
+      // Register and resend share the same counter.
+      assert.equal((await request('POST', '/auth/register', { body: validUser })).status, 429);
+
+      const me = await request('GET', '/auth/me', { token });
+      assert.equal(me.status, 200);
+      assert.equal(me.body.user._id, user._id);
+    } finally {
+      env.authRateLimit = 0;
+    }
   });
 });

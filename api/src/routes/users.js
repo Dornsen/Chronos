@@ -8,5 +8,6 @@ router.use(requireAuth);
 
 // GET of the current user is /auth/me.
 router.patch('/me', userController.updateMe);
+router.patch('/me/settings', userController.updateSettings);
 
 export default router;

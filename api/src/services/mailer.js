@@ -19,7 +19,9 @@ let transporterKey = '';
 
 // Created lazily and re-created if the settings change (tests switch them).
 function getTransporter() {
-  const { host, port, secure, user, pass } = env.smtp;
+  const {
+    host, port, secure, user, pass,
+  } = env.smtp;
   const key = JSON.stringify(env.smtp);
   if (!transporter || key !== transporterKey) {
     transporter = nodemailer.createTransport({

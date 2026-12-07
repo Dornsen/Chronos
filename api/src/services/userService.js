@@ -1,23 +1,29 @@
 import { User } from '../models/User.js';
+import {
+  MAX_FEELING_LENGTH, MAX_FEELINGS_IN_LIST, TIME_OF_DAY_REGEX,
+} from '../config/constants.js';
+import { isValidTimeZone } from '../utils/dates.js';
 import { badRequest, conflict } from '../utils/errors.js';
 import { pickFields } from '../utils/validate.js';
 import { assertRegionSupported } from './authService.js';
 import { switchHolidayCountry } from './holidayService.js';
 
 // email and password are not here: changing them needs extra checks (later stage).
-const PROFILE_FIELDS = ['name', 'login', 'region', 'avatar'];
+// timezone: the browser's IANA zone ("Europe/Kyiv"); decides what "today" is for the mood tracker.
+const PROFILE_FIELDS = ['name', 'login', 'region', 'avatar', 'timezone'];
 
 // Rejects values Mongoose would cast or store as is (null region, number login...).
 function validateTypes(fields) {
   const details = {};
-  for (const key of ['name', 'login', 'region']) {
-    if (key in fields && (typeof fields[key] !== 'string' || !fields[key].trim())) {
-      details[key] = `${key} must be a non-empty string`;
-    }
-  }
+  ['name', 'login', 'region']
+    .filter((key) => key in fields && (typeof fields[key] !== 'string' || !fields[key].trim()))
+    .forEach((key) => { details[key] = `${key} must be a non-empty string`; });
   // null removes the avatar.
   if ('avatar' in fields && fields.avatar !== null && typeof fields.avatar !== 'string') {
     details.avatar = 'avatar must be a string or null';
+  }
+  if ('timezone' in fields && !isValidTimeZone(fields.timezone)) {
+    details.timezone = 'timezone must be an IANA time zone like Europe/Kyiv';
   }
   if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
 }
@@ -48,5 +54,60 @@ export async function updateMe(user, body) {
   await user.save();
 
   if (regionChanged) await switchHolidayCountry(user);
+  return user;
+}
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+
+const MOOD_FLAGS = ['enabled', 'showOnMonth', 'yearMap', 'checkIn'];
+const MOOD_SETTINGS = [...MOOD_FLAGS, 'checkInTime', 'feelings'];
+
+// Trimmed, without duplicates (case-insensitive), the first spelling wins.
+function parseFeelings(list, details) {
+  if (!Array.isArray(list) || list.some((f) => typeof f !== 'string' || !f.trim())) {
+    Object.assign(details, { 'mood.feelings': 'feelings must be a list of non-empty strings' });
+    return null;
+  }
+  const trimmed = list.map((f) => f.trim());
+  const lower = trimmed.map((f) => f.toLowerCase());
+  const unique = trimmed.filter((f, i) => lower.indexOf(lower[i]) === i);
+  if (unique.some((f) => f.length > MAX_FEELING_LENGTH)) {
+    Object.assign(details, { 'mood.feelings': `A feeling must be at most ${MAX_FEELING_LENGTH} characters` });
+  } else if (unique.length > MAX_FEELINGS_IN_LIST) {
+    Object.assign(details, { 'mood.feelings': `At most ${MAX_FEELINGS_IN_LIST} feelings in the list` });
+  }
+  return unique;
+}
+
+/**
+ * PATCH /users/me/settings { mood: { enabled?, showOnMonth?, yearMap?, checkIn?,
+ * checkInTime?, feelings? } }. Only the keys sent change.
+ * Turning the tracker off hides it; the history stays (DELETE /mood removes it).
+ */
+export async function updateSettings(user, body) {
+  const { mood } = pickFields(body, ['mood']);
+  if (!mood || typeof mood !== 'object' || Array.isArray(mood)) {
+    throw badRequest('Validation failed', { mood: `Send mood with any of: ${MOOD_SETTINGS.join(', ')}` });
+  }
+  const fields = pickFields(mood, MOOD_SETTINGS);
+  if (Object.keys(fields).length === 0) {
+    throw badRequest(`Nothing to update: send mood with any of ${MOOD_SETTINGS.join(', ')}`);
+  }
+
+  const details = {};
+  MOOD_FLAGS
+    .filter((key) => key in fields && typeof fields[key] !== 'boolean')
+    .forEach((key) => { details[`mood.${key}`] = `${key} must be true or false`; });
+  if ('checkInTime' in fields
+    && (typeof fields.checkInTime !== 'string' || !TIME_OF_DAY_REGEX.test(fields.checkInTime))) {
+    details['mood.checkInTime'] = 'checkInTime must look like 21:00';
+  }
+  if ('feelings' in fields) fields.feelings = parseFeelings(fields.feelings, details);
+  if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
+
+  Object.entries(fields).forEach(([key, value]) => user.set(`settings.mood.${key}`, value));
+  await user.save();
   return user;
 }

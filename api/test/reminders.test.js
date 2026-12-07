@@ -1,10 +1,14 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import { Calendar } from '../src/models/Calendar.js';
 import { Event } from '../src/models/Event.js';
 import { formatTimeLeft } from '../src/services/emails.js';
 import { sendDueReminders } from '../src/services/reminderService.js';
-import { startTestServer, clearDb, makeRequest, registerUser, outbox } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser, outbox,
+} from './helpers.js';
 
 let server;
 let request;
@@ -44,7 +48,9 @@ async function setup() {
       calendar: String(calendar._id), category: 'arrangement', name: 'Standup', start: START, ...body,
     },
   });
-  return { owner, editor, viewer, outsider, calendar, create };
+  return {
+    owner, editor, viewer, outsider, calendar, create,
+  };
 }
 
 describe('reminderMinutes on events', () => {
@@ -102,7 +108,9 @@ describe('reminderMinutes on events', () => {
 
 describe('sendDueReminders', () => {
   it('sends nothing before remindAt, then one letter to each member', async () => {
-    const { create, owner, editor, viewer } = await setup();
+    const {
+      create, owner, editor, viewer,
+    } = await setup();
     await create({ reminderMinutes: 30, location: 'Room 5' });
 
     assert.equal(await sendDueReminders(at('2026-12-05T09:29:00Z')), 0);
@@ -191,7 +199,9 @@ describe('sendDueReminders', () => {
   });
 
   it('a member who left the calendar gets nothing', async () => {
-    const { create, viewer, owner, editor } = await setup();
+    const {
+      create, viewer, owner, editor,
+    } = await setup();
     await create({ reminderMinutes: 5 });
     await request('DELETE', `/calendars/${(await Calendar.findOne({ name: 'Team' }))._id}/members/me`, { token: viewer.token });
 
@@ -211,7 +221,9 @@ describe('sendDueReminders', () => {
 
   it('all-day events and tasks get their own wording', async () => {
     const { create } = await setup();
-    await create({ allDay: true, start: '2026-12-05', reminderMinutes: 60, name: 'Trip' });
+    await create({
+      allDay: true, start: '2026-12-05', reminderMinutes: 60, name: 'Trip',
+    });
     await create({
       category: 'task', start: '2026-12-05T18:00:00Z', reminderMinutes: 120, name: 'Report',
     });

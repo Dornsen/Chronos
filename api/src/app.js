@@ -7,6 +7,8 @@ import { notFoundHandler, errorHandler } from './middleware/errors.js';
 import authRoutes from './routes/auth.js';
 import calendarRoutes from './routes/calendars.js';
 import eventRoutes from './routes/events.js';
+import moodRoutes from './routes/mood.js';
+import noteRoutes from './routes/notes.js';
 import userRoutes from './routes/users.js';
 
 export function createApp() {
@@ -26,6 +28,8 @@ export function createApp() {
   app.use('/api/calendars', calendarRoutes);
   app.use('/api/events', eventRoutes);
   app.use('/api/users', userRoutes);
+  app.use('/api/mood', moodRoutes);
+  app.use('/api/notes', noteRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

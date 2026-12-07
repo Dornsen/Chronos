@@ -61,7 +61,9 @@ const para = (text, html = escapeHtml(text)) => ({ text, html });
  * Invitation to an event.
  * registered: the email belongs to a user (link to the event) or not (link to sign up).
  */
-export function invitationEmail({ to, event, inviter, registered }) {
+export function invitationEmail({
+  to, event, inviter, registered,
+}) {
   const when = formatWhen(event);
   const paragraphs = [
     para(
@@ -84,7 +86,9 @@ export function invitationEmail({ to, event, inviter, registered }) {
 }
 
 // Someone was added to a calendar.
-export function calendarSharedEmail({ to, calendar, owner, role }) {
+export function calendarSharedEmail({
+  to, calendar, owner, role,
+}) {
   const rights = role === 'editor' ? 'add and edit events' : 'view events';
   const paragraphs = [
     para(
@@ -110,7 +114,9 @@ export function formatTimeLeft(ms) {
 }
 
 // Reminder before an event. now: when the letter is sent (for "starts in ...").
-export function reminderEmail({ to, event, calendar, now }) {
+export function reminderEmail({
+  to, event, calendar, now,
+}) {
   const left = formatTimeLeft(event.start - now);
   const starts = event.category === 'task' ? 'is due' : 'starts';
   const summary = event.allDay
@@ -135,7 +141,9 @@ export function reminderEmail({ to, event, calendar, now }) {
 }
 
 // Confirmation of the email address after sign-up.
-export function verificationEmail({ to, name, url, hours }) {
+export function verificationEmail({
+  to, name, url, hours,
+}) {
   const paragraphs = [
     para(`Hi ${name}!`, `Hi <b>${escapeHtml(name)}</b>!`),
     para(`Confirm your email to finish signing up for ${APP_NAME}. The link works for ${hours} hours.`),

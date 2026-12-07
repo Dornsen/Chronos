@@ -1,6 +1,7 @@
 import { Calendar } from '../models/Calendar.js';
 import { Event } from '../models/Event.js';
 import { User } from '../models/User.js';
+import { inSeries } from '../utils/async.js';
 import { reminderEmail } from './emails.js';
 import { sendMail } from './mailer.js';
 
@@ -27,12 +28,33 @@ const BATCH_SIZE = 100;
 
 // Email addresses that get the reminder of this event, without duplicates.
 async function recipientsOf(event, calendar) {
-  const ids = new Set(calendar.members.map((m) => String(m.user)));
-  for (const invitee of event.invitees) {
-    if (invitee.user && invitee.status === 'accepted') ids.add(String(invitee.user));
-  }
+  const accepted = event.invitees.filter((i) => i.user && i.status === 'accepted');
+  const ids = new Set([...calendar.members, ...accepted].map((m) => String(m.user)));
   const users = await User.find({ _id: { $in: [...ids] } }, 'email');
   return [...new Set(users.map((u) => u.email))];
+}
+
+/**
+ * Sends the reminder of one event. Returns true if this call sent it.
+ */
+async function remindOne(event, now) {
+  // Claim the reminder first: if two API instances (or two overlapping passes)
+  // see the same event, only the one that flips the flag sends the letters.
+  // remindAt in the filter: an event moved a moment ago is left for its new time.
+  const { modifiedCount } = await Event.updateOne(
+    { _id: event._id, reminderSent: false, remindAt: event.remindAt },
+    { $set: { reminderSent: true } },
+  );
+  if (modifiedCount === 0) return false;
+
+  const calendar = await Calendar.findById(event.calendar);
+  if (!calendar) return false; // deleted meanwhile
+
+  const emails = await recipientsOf(event, calendar);
+  await Promise.all(emails.map((to) => sendMail(reminderEmail({
+    to, event, calendar, now,
+  }))));
+  return true;
 }
 
 /**
@@ -48,27 +70,9 @@ export async function sendDueReminders(now = new Date()) {
     .sort({ remindAt: 1 })
     .limit(BATCH_SIZE);
 
-  let reminded = 0;
-  for (const event of due) {
-    // Claim the reminder first: if two API instances (or two overlapping passes)
-    // see the same event, only the one that flips the flag sends the letters.
-    // remindAt in the filter: an event moved a moment ago is left for its new time.
-    const { modifiedCount } = await Event.updateOne(
-      { _id: event._id, reminderSent: false, remindAt: event.remindAt },
-      { $set: { reminderSent: true } },
-    );
-    if (modifiedCount === 0) continue;
-
-    const calendar = await Calendar.findById(event.calendar);
-    if (!calendar) continue; // deleted meanwhile
-
-    const emails = await recipientsOf(event, calendar);
-    await Promise.all(emails.map((to) => sendMail(reminderEmail({
-      to, event, calendar, now,
-    }))));
-    reminded += 1;
-  }
-  return reminded;
+  // One event at a time: the letters go through one SMTP account.
+  const sent = await inSeries(due, (event) => remindOne(event, now));
+  return sent.filter(Boolean).length;
 }
 
 let timer = null;

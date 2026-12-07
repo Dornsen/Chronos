@@ -77,8 +77,8 @@ export async function assertRegionSupported(region) {
 }
 
 // The schema can't require login (old users have none), so new ones are checked here.
-function validateLoginPresent(login) {
-  if (typeof login !== 'string' || !login.trim()) {
+function validateLoginPresent(value) {
+  if (typeof value !== 'string' || !value.trim()) {
     throw badRequest('Validation failed', { login: 'Login is required' });
   }
 }
@@ -140,12 +140,16 @@ function sendVerificationEmail(user, token) {
   }));
 }
 
-export async function register({ email, login, password, name, region } = {}) {
-  validateLoginPresent(login);
+export async function register({
+  email, login: userLogin, password, name, region,
+} = {}) {
+  validateLoginPresent(userLogin);
   validatePassword(password);
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-  const user = new User({ email, login, passwordHash, name, region: region || DEFAULT_REGION });
+  const user = new User({
+    email, login: userLogin, passwordHash, name, region: region || DEFAULT_REGION,
+  });
 
   // Validates the fields (and lowercases email/login) before anything is written.
   // Without email confirmation (EMAIL_VERIFICATION=off) the account is ready at once.
@@ -183,6 +187,12 @@ export async function register({ email, login, password, name, region } = {}) {
   return { user, emailSent, verificationRequired: true };
 }
 
+// A login or an email (logins never contain "@").
+function identifierQuery(value) {
+  const normalized = value.trim().toLowerCase();
+  return normalized.includes('@') ? { email: normalized } : { login: normalized };
+}
+
 /**
  * `login` holds either a login or an email: logins never contain "@".
  * The old `{ email, password }` body still works, so older clients keep logging in.
@@ -207,12 +217,6 @@ export async function login({ login: identifier, email, password } = {}) {
   }
 
   return { user, token: signToken(user._id) };
-}
-
-// A login or an email (logins never contain "@").
-function identifierQuery(value) {
-  const normalized = value.trim().toLowerCase();
-  return normalized.includes('@') ? { email: normalized } : { login: normalized };
 }
 
 /**

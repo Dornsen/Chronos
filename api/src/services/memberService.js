@@ -2,12 +2,15 @@ import mongoose from 'mongoose';
 import { Calendar } from '../models/Calendar.js';
 import { User } from '../models/User.js';
 import { EMAIL_REGEX } from '../config/constants.js';
-import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
+import {
+  badRequest, conflict, forbidden, notFound,
+} from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
 import { getCalendarForUser } from './access.js';
 import { viewCalendar } from './calendarService.js';
 import { calendarSharedEmail } from './emails.js';
 import { sendMail } from './mailer.js';
+import { deleteMemberNotes } from './noteService.js';
 
 // "owner" is never given away: a calendar has exactly one, its creator.
 const SHAREABLE_ROLES = ['editor', 'viewer'];
@@ -65,7 +68,9 @@ export async function addMember(calendarId, owner, body) {
   }
 
   const view = await reloadAndView(calendar._id, userId);
-  const emailSent = await sendMail(calendarSharedEmail({ to: user.email, calendar, owner, role }));
+  const emailSent = await sendMail(calendarSharedEmail({
+    to: user.email, calendar, owner, role,
+  }));
   return { calendar: view, emailSent };
 }
 
@@ -112,6 +117,8 @@ export async function removeMember(calendarId, userId, memberParam) {
     { _id: calendar._id },
     { $pull: { members: { user: targetId, role: { $ne: 'owner' } } } },
   );
+  // Their personal notes on this calendar and its events go with them.
+  await deleteMemberNotes(calendar._id, targetId);
 
   return leaving ? null : reloadAndView(calendar._id, userId);
 }

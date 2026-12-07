@@ -39,9 +39,8 @@ export async function addMember(req, res) {
 }
 
 export async function changeMemberRole(req, res) {
-  const calendar = await memberService.changeMemberRole(
-    req.params.id, req.user._id, req.params.userId, req.body,
-  );
+  const { id, userId } = req.params;
+  const calendar = await memberService.changeMemberRole(id, req.user._id, userId, req.body);
   res.json({ calendar });
 }
 

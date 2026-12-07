@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
-import { DEFAULT_REGION, EMAIL_REGEX, LOGIN_REGEX } from '../config/constants.js';
+import {
+  DEFAULT_FEELINGS, DEFAULT_REGION, EMAIL_REGEX, LOGIN_REGEX,
+} from '../config/constants.js';
+import { isValidTimeZone } from '../utils/dates.js';
 
 const userSchema = new mongoose.Schema(
   {
@@ -48,6 +51,23 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 500,
     },
+    // IANA time zone from the browser ("Europe/Kyiv"). Decides what "today" is for
+    // the mood tracker. Not set: UTC.
+    timezone: {
+      type: String,
+      validate: { validator: isValidTimeZone, message: 'Unknown time zone' },
+    },
+    settings: {
+      // Mood tracker. enabled: false hides it everywhere; the history is kept.
+      mood: {
+        enabled: { type: Boolean, default: true },
+        showOnMonth: { type: Boolean, default: true },
+        yearMap: { type: Boolean, default: true },
+        checkIn: { type: Boolean, default: true }, // the evening "how was today?" card
+        checkInTime: { type: String, default: '21:00' }, // HH:mm, local
+        feelings: { type: [String], default: () => [...DEFAULT_FEELINGS] },
+      },
+    },
     // false until the link from the confirmation letter is opened; login is refused till then.
     // Accounts created before this field existed are marked true on server start.
     emailVerified: { type: Boolean, default: false },
@@ -61,13 +81,11 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.passwordHash;
-    delete ret.emailVerifyTokenHash;
-    delete ret.emailVerifyExpires;
-    delete ret.emailVerifySentAt;
-    delete ret.__v;
-    return ret;
+  // Secrets and internal fields never leave the server.
+  transform(doc, {
+    __v, passwordHash, emailVerifyTokenHash, emailVerifyExpires, emailVerifySentAt, ...rest
+  }) {
+    return rest;
   },
 });
 

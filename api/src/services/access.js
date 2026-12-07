@@ -6,7 +6,9 @@ import { assertObjectId } from '../utils/validate.js';
 // Higher number = more rights. A role satisfies every requirement below it.
 // "invitee" (invited to one event, not a calendar member) has rank 0:
 // it passes no calendar role check, so an invitee can only read that event.
-const ROLE_RANK = Object.freeze({ invitee: 0, viewer: 1, editor: 2, owner: 3 });
+const ROLE_RANK = Object.freeze({
+  invitee: 0, viewer: 1, editor: 2, owner: 3,
+});
 
 export const INVITEE = 'invitee';
 

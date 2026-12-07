@@ -137,12 +137,11 @@ eventSchema.pre('validate', function normalizeEnd() {
 });
 
 eventSchema.set('toJSON', {
-  transform(doc, ret) {
-    delete ret.__v;
-    delete ret.holidayKey;
-    delete ret.remindAt;
-    delete ret.reminderSent;
-    return ret;
+  // Leaves out internal fields.
+  transform(doc, {
+    __v, holidayKey, remindAt, reminderSent, ...rest
+  }) {
+    return rest;
   },
 });
 

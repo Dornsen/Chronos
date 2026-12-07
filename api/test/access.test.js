@@ -1,9 +1,13 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { Calendar } from '../src/models/Calendar.js';
 import { getCalendarForUser, assertCanWriteEvents, hasRole } from '../src/services/access.js';
-import { startTestServer, clearDb, makeRequest, registerUser } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser,
+} from './helpers.js';
 
 let server;
 let request;
@@ -35,7 +39,9 @@ async function setupSharedCalendar() {
     ],
   });
 
-  return { calendar, owner, editor, viewer, outsider };
+  return {
+    calendar, owner, editor, viewer, outsider,
+  };
 }
 
 // Runs fn and returns the thrown error's HTTP status.
@@ -59,7 +65,9 @@ describe('hasRole', () => {
 
 describe('getCalendarForUser', () => {
   it('returns the calendar and role for every member', async () => {
-    const { calendar, owner, editor, viewer } = await setupSharedCalendar();
+    const {
+      calendar, owner, editor, viewer,
+    } = await setupSharedCalendar();
     const id = String(calendar._id);
 
     assert.equal((await getCalendarForUser(id, owner.user._id)).role, 'owner');

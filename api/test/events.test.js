@@ -1,8 +1,12 @@
-import { describe, it, before, after, beforeEach } from 'node:test';
+import {
+  describe, it, before, after, beforeEach,
+} from 'node:test';
 import assert from 'node:assert/strict';
 import { Calendar } from '../src/models/Calendar.js';
 import { Event } from '../src/models/Event.js';
-import { startTestServer, clearDb, makeRequest, registerUser } from './helpers.js';
+import {
+  startTestServer, clearDb, makeRequest, registerUser,
+} from './helpers.js';
 
 let server;
 let request;
@@ -36,7 +40,9 @@ async function setupShared() {
     ],
   });
 
-  return { id: String(calendar._id), owner, editor, viewer, outsider };
+  return {
+    id: String(calendar._id), owner, editor, viewer, outsider,
+  };
 }
 
 async function calendarsOf(token) {
@@ -73,7 +79,9 @@ describe('POST /events', () => {
   });
 
   it('lets an editor create, forbids a viewer, hides the calendar from outsiders', async () => {
-    const { id, editor, viewer, outsider } = await setupShared();
+    const {
+      id, editor, viewer, outsider,
+    } = await setupShared();
 
     assert.equal((await request('POST', '/events', { token: editor.token, body: meeting(id) })).status, 201);
     assert.equal((await request('POST', '/events', { token: viewer.token, body: meeting(id) })).status, 403);
@@ -445,7 +453,9 @@ describe('event color', () => {
   });
 
   it('an editor may recolor any event, a viewer may not', async () => {
-    const { id, owner, editor, viewer } = await setupShared();
+    const {
+      id, owner, editor, viewer,
+    } = await setupShared();
     const event = await create(owner.token, meeting(id));
 
     const byEditor = await request('PATCH', `/events/${event._id}`, { token: editor.token, body: { color: '#111111' } });
@@ -468,7 +478,9 @@ describe('event color', () => {
 
 describe('DELETE /events/:id', () => {
   it('an editor can delete any event; viewer cannot; outsider gets 404', async () => {
-    const { id, owner, editor, viewer, outsider } = await setupShared();
+    const {
+      id, owner, editor, viewer, outsider,
+    } = await setupShared();
     const event = await create(owner.token, meeting(id));
     const url = `/events/${event._id}`;
 

@@ -4,15 +4,20 @@ import { User } from '../models/User.js';
 import {
   DEFAULT_ARRANGEMENT_MINUTES, EMAIL_REGEX, EVENT_CATEGORIES, HEX_COLOR_REGEX, REMINDER_MINUTES,
 } from '../config/constants.js';
-import { badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
+import {
+  badRequest, conflict, forbidden, notFound,
+} from '../utils/errors.js';
 import { assertObjectId, pickFields } from '../utils/validate.js';
-import { daysBetween, endOfUtcDay, parseDateTime, parseDay } from '../utils/dates.js';
+import {
+  daysBetween, endOfUtcDay, parseDateTime, parseDay,
+} from '../utils/dates.js';
 import {
   INVITEE, assertCanWriteEvents, getCalendarForUser, getEventForUser, hasRole, isInvitedUser,
 } from './access.js';
 import { invitationEmail } from './emails.js';
 import { sendMail } from './mailer.js';
 import { currentAndNextYear, ensureHolidays, yearsBetween } from './holidayService.js';
+import { deleteEventNotes, moveEventNotes } from './noteService.js';
 
 // Everything the client may send when creating or editing an event.
 // invitees are handled separately (stage 5); creator is always the current user.
@@ -125,7 +130,9 @@ function toView(event, calendar, role, userId) {
   return {
     ...json,
     // Holidays are technically "created" by the calendar owner; the UI should not say so.
-    creator: event.creator && !calendar.isHolidays ? { _id: event.creator._id, name: event.creator.name } : null,
+    creator: event.creator && !calendar.isHolidays
+      ? { _id: event.creator._id, name: event.creator.name }
+      : null,
     color: event.color ?? creatorMember?.eventColor ?? calendar.color,
     customColor: event.color ?? null,
     canEdit: writable && hasRole(role, 'editor'),
@@ -169,14 +176,14 @@ async function resolveScope(userId, calendarsParam) {
     const found = await Calendar.find({ _id: { $in: unique }, 'members.user': userId });
     if (found.length !== unique.length) throw notFound('Calendar not found');
 
-    for (const c of found) calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
+    found.forEach((c) => calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) }));
     return { calendars, scope: { calendar: { $in: [...calendars.keys()] } } };
   }
 
   const all = await Calendar.find({ 'members.user': userId });
-  for (const c of all) {
-    if (!c.getMember(userId).hidden) calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) });
-  }
+  all
+    .filter((c) => !c.getMember(userId).hidden)
+    .forEach((c) => calendars.set(String(c._id), { calendar: c, role: c.roleOf(userId) }));
 
   return {
     calendars,
@@ -212,11 +219,11 @@ async function findAndShape(filter, calendars, userId, { sort, limit }) {
   const events = await Event.find(filter).sort(sort).limit(limit).populate('creator', 'name');
 
   // Events I'm invited to come from calendars that are not in the map yet.
-  const missing = [...new Set(events.map((e) => String(e.calendar)))].filter((id) => !calendars.has(id));
+  const missing = [...new Set(events.map((e) => String(e.calendar)))]
+    .filter((id) => !calendars.has(id));
   if (missing.length > 0) {
-    for (const c of await Calendar.find({ _id: { $in: missing } })) {
-      calendars.set(String(c._id), { calendar: c, role: INVITEE });
-    }
+    const others = await Calendar.find({ _id: { $in: missing } });
+    others.forEach((c) => calendars.set(String(c._id), { calendar: c, role: INVITEE }));
   }
 
   return events
@@ -357,7 +364,10 @@ export async function updateEvent(eventId, userId, body) {
   let targetCalendar = calendar;
   let targetRole = role;
   if (fields.calendar !== undefined && String(fields.calendar) !== String(event.calendar)) {
-    ({ calendar: targetCalendar, role: targetRole } = await getCalendarForUser(fields.calendar, userId));
+    ({ calendar: targetCalendar, role: targetRole } = await getCalendarForUser(
+      fields.calendar,
+      userId,
+    ));
     assertCanWriteEvents(targetCalendar, targetRole);
   }
 
@@ -371,6 +381,7 @@ export async function updateEvent(eventId, userId, body) {
 
   event.set(fields);
   await event.save();
+  if (targetCalendar !== calendar) await moveEventNotes(event._id, targetCalendar._id);
   return viewOne(event, targetCalendar, targetRole, userId);
 }
 
@@ -378,6 +389,7 @@ export async function deleteEvent(eventId, userId) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
   assertCanWriteEvents(calendar, role);
   await event.deleteOne();
+  await deleteEventNotes(event._id);
 }
 
 // ---------------------------------------------------------------------------

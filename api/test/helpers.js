@@ -79,10 +79,14 @@ export async function startTestServer() {
   env.nagerBaseUrl = `http://127.0.0.1:${nager.address().port}`;
   env.holidaysTimeoutMs = 1000;
   // Even if api/.env has real SMTP settings, tests never send letters: they land in `outbox`.
-  env.smtp = { host: '', port: 587, secure: false, user: '', pass: '' };
+  env.smtp = {
+    host: '', port: 587, secure: false, user: '', pass: '',
+  };
 
   // Sign-up needs email confirmation in tests too (registerUser goes through it).
   env.emailVerification = true;
+  // Tests sign up dozens of users from one IP; the limit has its own test.
+  env.authRateLimit = 0;
 
   const server = createApp().listen(0, '127.0.0.1');
   await once(server, 'listening');

@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+
+dotenv.config({ quiet: true });
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -36,6 +38,10 @@ export const env = {
     pass: process.env.SMTP_PASS || '',
   },
   mailFrom: process.env.MAIL_FROM || 'Chronos <no-reply@chronos.local>',
+  // Requests a minute from one IP to login / register / resend-verification; 0 = no limit.
+  authRateLimit: process.env.AUTH_RATE_LIMIT === undefined || process.env.AUTH_RATE_LIMIT === ''
+    ? 10
+    : Number(process.env.AUTH_RATE_LIMIT),
   // New accounts must confirm their email before the first login.
   // EMAIL_VERIFICATION=off turns it off (sign-up logs in right away, as before).
   emailVerification: process.env.EMAIL_VERIFICATION !== 'off',

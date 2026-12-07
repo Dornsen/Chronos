@@ -4,6 +4,7 @@ import { HEX_COLOR_REGEX } from '../config/constants.js';
 import { badRequest, forbidden } from '../utils/errors.js';
 import { pickFields } from '../utils/validate.js';
 import { getCalendarForUser } from './access.js';
+import { deleteCalendarNotes } from './noteService.js';
 
 // Fields of other members that are safe to show to everyone in the calendar.
 const MEMBER_USER_FIELDS = 'name login email avatar';
@@ -29,7 +30,13 @@ function toView(calendar, userId) {
     ...json,
     owner: String(calendar.owner?._id ?? calendar.owner),
     members: json.members.map(({ user, role, eventColor }) => ({
-      user: { _id: user._id, name: user.name, login: user.login ?? null, email: user.email, avatar: user.avatar },
+      user: {
+        _id: user._id,
+        name: user.name,
+        login: user.login ?? null,
+        email: user.email,
+        avatar: user.avatar,
+      },
       role,
       eventColor: eventColor ?? null,
     })),
@@ -132,5 +139,6 @@ export async function deleteCalendar(calendarId, userId) {
   // Events first: if the second step fails, we are left with an empty
   // calendar rather than orphaned events pointing to nothing.
   await Event.deleteMany({ calendar: calendar._id });
+  await deleteCalendarNotes(calendar._id); // notes on the calendar and on its events
   await calendar.deleteOne();
 }

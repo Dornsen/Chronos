@@ -54,12 +54,12 @@ const calendarSchema = new mongoose.Schema(
 
 calendarSchema.index({ 'members.user': 1 });
 
-calendarSchema.path('members').validate(function validateMembers(members) {
+calendarSchema.path('members').validate((members) => {
   const owners = members.filter((m) => m.role === 'owner');
   return owners.length === 1;
 }, 'Calendar must have exactly one owner');
 
-calendarSchema.path('members').validate(function validateUniqueMembers(members) {
+calendarSchema.path('members').validate((members) => {
   const ids = members.map((m) => String(m.user));
   return new Set(ids).size === ids.length;
 }, 'A user can be a member of a calendar only once');
@@ -88,12 +88,11 @@ calendarSchema.methods.roleOf = function roleOf(userId) {
 
 calendarSchema.set('toJSON', {
   virtuals: true,
-  transform(doc, ret) {
-    delete ret.id;
-    delete ret.__v;
-    delete ret.holidayCountry;
-    delete ret.holidayYears;
-    return ret;
+  // Leaves out internal fields (and the `id` copy of `_id` that virtuals add).
+  transform(doc, {
+    id, __v, holidayCountry, holidayYears, ...rest
+  }) {
+    return rest;
   },
 });
 

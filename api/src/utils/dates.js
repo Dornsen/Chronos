@@ -40,3 +40,47 @@ export function endOfUtcDay(date) {
 export function daysBetween(from, to) {
   return (to.getTime() - from.getTime()) / DAY_MS;
 }
+
+/*
+ * Local calendar days ("YYYY-MM-DD") in a user's time zone, for the mood tracker.
+ */
+
+export function isValidTimeZone(timeZone) {
+  if (typeof timeZone !== 'string' || !timeZone || timeZone.length > 64) return false;
+  try {
+    Intl.DateTimeFormat('en-US', { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const dayFormatters = new Map();
+
+// The calendar day a moment falls on in the time zone: 23:30 UTC is already tomorrow in Kyiv.
+export function localDay(date, timeZone = 'UTC') {
+  if (!dayFormatters.has(timeZone)) {
+    dayFormatters.set(timeZone, new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }));
+  }
+  const parts = Object.fromEntries(
+    dayFormatters.get(timeZone).formatToParts(date).map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+// "2026-12-31" + 1 -> "2027-01-01"
+export function addDays(day, count) {
+  return new Date(parseDay(day).getTime() + count * DAY_MS).toISOString().slice(0, 10);
+}
+
+// Days from `from` to `to` inclusive (0 if to < from).
+export function countDays(from, to) {
+  return Math.max(0, Math.round((parseDay(to) - parseDay(from)) / DAY_MS) + 1);
+}
+
+// ["2026-12-30", "2026-12-31", "2027-01-01"]
+export function daysFromTo(from, to) {
+  return Array.from({ length: countDays(from, to) }, (_, i) => addDays(from, i));
+}

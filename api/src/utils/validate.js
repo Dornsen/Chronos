@@ -11,12 +11,10 @@ export function isObjectId(value) {
 // Copies only the allowed keys that are present in the body. Anything else
 // (isMain, members, _id...) is ignored, so a client cannot change it.
 export function pickFields(body, allowed) {
-  const result = {};
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return result;
-  for (const key of allowed) {
-    if (Object.hasOwn(body, key)) result[key] = body[key];
-  }
-  return result;
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+  return Object.fromEntries(
+    allowed.filter((key) => Object.hasOwn(body, key)).map((key) => [key, body[key]]),
+  );
 }
 
 // Throws 400 with a field-level message, e.g. { calendar: 'Invalid calendar id' }.
