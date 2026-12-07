@@ -1,3 +1,7 @@
+import { Calendar } from '../models/Calendar.js';
+import { Event } from '../models/Event.js';
+import { MoodEntry } from '../models/MoodEntry.js';
+import { Note } from '../models/Note.js';
 import { User } from '../models/User.js';
 import {
   MAX_FEELING_LENGTH, MAX_FEELINGS_IN_LIST, TIME_OF_DAY_REGEX,
@@ -5,7 +9,7 @@ import {
 import { isValidTimeZone } from '../utils/dates.js';
 import { badRequest, conflict } from '../utils/errors.js';
 import { pickFields } from '../utils/validate.js';
-import { assertRegionSupported } from './authService.js';
+import { assertPassword, assertRegionSupported } from './authService.js';
 import { switchHolidayCountry } from './holidayService.js';
 
 // email and password are not here: changing them needs extra checks (later stage).
@@ -110,4 +114,41 @@ export async function updateSettings(user, body) {
   Object.entries(fields).forEach(([key, value]) => user.set(`settings.mood.${key}`, value));
   await user.save();
   return user;
+}
+
+// ---------------------------------------------------------------------------
+// Deleting the account
+// ---------------------------------------------------------------------------
+
+/**
+ * DELETE /users/me { password }: removes the user and everything that is theirs.
+ * - calendars they own (main, holidays and shared ones) with all events and notes in them:
+ *   other members lose those calendars;
+ * - their membership in other calendars, and their notes there;
+ * - invitations sent to their email;
+ * - mood history and all their notes.
+ * Events they created in other people's calendars stay (shown without a creator).
+ * The user goes last: if a step fails, the account still exists and can be deleted again.
+ */
+export async function deleteAccount(user, body) {
+  await assertPassword(user._id, pickFields(body, ['password']).password, 'password');
+  const userId = user._id;
+
+  const owned = await Calendar.find({ members: { $elemMatch: { user: userId, role: 'owner' } } })
+    .select('_id');
+  const ownedIds = owned.map((c) => c._id);
+
+  await Event.deleteMany({ calendar: { $in: ownedIds } });
+  await Note.deleteMany({ calendar: { $in: ownedIds } }); // everyone's notes in those calendars
+  await Calendar.deleteMany({ _id: { $in: ownedIds } });
+
+  await Calendar.updateMany({ 'members.user': userId }, { $pull: { members: { user: userId } } });
+  await Event.updateMany(
+    { 'invitees.email': user.email },
+    { $pull: { invitees: { email: user.email } } },
+  );
+  await MoodEntry.deleteMany({ user: userId });
+  await Note.deleteMany({ author: userId });
+
+  await User.deleteOne({ _id: userId });
 }

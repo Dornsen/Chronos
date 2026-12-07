@@ -25,7 +25,7 @@ docker compose up --build
 | Service | Address |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| API | http://localhost:5000/api (health check: `/api/health`) |
+| API | http://localhost:5000/api (health check: `/api/health`, also pings the database) |
 | MongoDB | `127.0.0.1:27017`, reachable only from this machine |
 
 Without `api/.env` the app still starts: letters are not sent but printed to the API log
@@ -105,6 +105,10 @@ api/src/
 api/test/          node:test suites, one per area
 ```
 
+Docker starts the services in order — MongoDB, then the API once the database answers, then the
+frontend once `/api/health` is OK. On `docker compose stop` the API finishes open requests and the
+current reminder pass before it exits.
+
 A request goes `route → controller → service → model`. Services never see `req`/`res`;
 they throw `HttpError(status, message, details)`, and the error middleware answers with
 `{ "error": "...", "details": { "field": "..." } }`. The same format is used for every error.
@@ -120,6 +124,9 @@ they throw `HttpError(status, message, details)`, and the error middleware answe
 - Sign-in accepts a login or an email and returns a JWT. A wrong password and an unknown user
   get the same answer, so nobody can probe which accounts exist.
 - Sign-in, sign-up and "resend the letter" are limited per IP (`429`).
+- Changing the password signs out every other session: tokens issued before the change are rejected.
+- Deleting the account (confirmed with the password) removes the user's calendars with their
+  events, their membership elsewhere, invitations, mood history and notes.
 
 ### Calendars, roles and rights
 

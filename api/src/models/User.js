@@ -31,6 +31,8 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    // Tokens issued before it are rejected: changing the password signs out other sessions.
+    passwordChangedAt: { type: Date, select: false },
     name: {
       type: String,
       required: [true, 'Name is required'],
@@ -83,7 +85,13 @@ const userSchema = new mongoose.Schema(
 userSchema.set('toJSON', {
   // Secrets and internal fields never leave the server.
   transform(doc, {
-    __v, passwordHash, emailVerifyTokenHash, emailVerifyExpires, emailVerifySentAt, ...rest
+    __v,
+    passwordHash,
+    passwordChangedAt,
+    emailVerifyTokenHash,
+    emailVerifyExpires,
+    emailVerifySentAt,
+    ...rest
   }) {
     return rest;
   },

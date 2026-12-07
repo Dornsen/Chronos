@@ -6,6 +6,12 @@ services:
       - mongo-data:/data/db
     ports:
       - "127.0.0.1:27017:27017" # only from this machine (dev tools, tests)
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
 
   api:
     build: ./api
@@ -22,7 +28,15 @@ services:
     ports:
       - "5000:5000"
     depends_on:
-      - mongo
+      mongo:
+        condition: service_healthy
+    # GET /api/health answers 200 only while the database is connected.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   web:
     build:
@@ -34,7 +48,8 @@ services:
     ports:
       - "5173:80" # same origin as the dev server, so CLIENT_ORIGIN above matches
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   mongo-data:

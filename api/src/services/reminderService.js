@@ -76,28 +76,25 @@ export async function sendDueReminders(now = new Date()) {
 }
 
 let timer = null;
-let running = false;
+let currentPass = null; // the pass that is running now, if any
 
 // Runs sendDueReminders every minute. Never throws: a failed pass is logged and retried.
 export function startReminderWorker() {
   if (timer) return;
-  const tick = async () => {
-    if (running) return; // the previous pass is still sending
-    running = true;
-    try {
-      await sendDueReminders();
-    } catch (err) {
-      console.error('Reminder check failed', err);
-    } finally {
-      running = false;
-    }
+  const tick = () => {
+    if (currentPass) return; // the previous pass is still sending
+    currentPass = sendDueReminders()
+      .catch((err) => console.error('Reminder check failed', err))
+      .finally(() => { currentPass = null; });
   };
   timer = setInterval(tick, CHECK_INTERVAL_MS);
   timer.unref(); // does not keep the process alive on shutdown
   tick();
 }
 
-export function stopReminderWorker() {
+// Stops the timer and waits for a pass that is sending right now (used on shutdown).
+export async function stopReminderWorker() {
   clearInterval(timer);
   timer = null;
+  await currentPass;
 }

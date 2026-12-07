@@ -287,7 +287,7 @@ describe('general errors', () => {
   it('GET /health works', async () => {
     const res = await request('GET', '/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { status: 'ok' });
+    assert.equal(res.body.status, 'ok'); // details: test/account.test.js
   });
 });
 

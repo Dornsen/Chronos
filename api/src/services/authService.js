@@ -8,6 +8,7 @@ import { Calendar } from '../models/Calendar.js';
 import {
   badRequest, conflict, forbidden, notFound, tooManyRequests, unauthorized,
 } from '../utils/errors.js';
+import { pickFields } from '../utils/validate.js';
 import { currentAndNextYear, ensureHolidays, isCountrySupported } from './holidayService.js';
 import { linkInvitationsToUser } from './eventService.js';
 import { verificationEmail } from './emails.js';
@@ -35,20 +36,59 @@ export function verifyToken(token) {
   }
 }
 
-function validatePassword(password) {
+// field: where the error goes in `details` (password on sign-up, newPassword on change).
+function validatePassword(password, field = 'password') {
   if (typeof password !== 'string') {
-    throw badRequest('Validation failed', { password: 'Password is required' });
+    throw badRequest('Validation failed', { [field]: 'Password is required' });
   }
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw badRequest('Validation failed', {
-      password: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+      [field]: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
     });
   }
   if (Buffer.byteLength(password) > MAX_PASSWORD_LENGTH) {
     throw badRequest('Validation failed', {
-      password: `Password must be at most ${MAX_PASSWORD_LENGTH} bytes`,
+      [field]: `Password must be at most ${MAX_PASSWORD_LENGTH} bytes`,
     });
   }
+}
+
+/**
+ * Checks the password of a signed-in user (before changing it or deleting the account).
+ * A wrong password is 400 with details[field], not 401: the session itself is fine,
+ * and 401 would make the frontend log the user out.
+ */
+export async function assertPassword(userId, password, field) {
+  const user = await User.findById(userId).select('+passwordHash');
+  const ok = typeof password === 'string' && password !== ''
+    && await bcrypt.compare(password, user.passwordHash);
+  if (!ok) throw badRequest('Validation failed', { [field]: 'Wrong password' });
+}
+
+/**
+ * Tokens issued before this moment stop working (requireAuth checks it).
+ * Whole seconds, like the token's `iat`, so the token issued right after still works.
+ */
+const sessionsResetAt = () => new Date(Math.floor(Date.now() / 1000) * 1000);
+
+/**
+ * PATCH /users/me/password: every other session (old tokens) is signed out;
+ * the answer has a fresh token for this one.
+ */
+export async function changePassword(user, body) {
+  const { currentPassword, newPassword } = pickFields(body, ['currentPassword', 'newPassword']);
+  await assertPassword(user._id, currentPassword, 'currentPassword');
+  validatePassword(newPassword, 'newPassword');
+  if (newPassword === currentPassword) {
+    throw badRequest('Validation failed', { newPassword: 'The new password must differ from the current one' });
+  }
+
+  user.set({
+    passwordHash: await bcrypt.hash(newPassword, BCRYPT_ROUNDS),
+    passwordChangedAt: sessionsResetAt(),
+  });
+  await user.save();
+  return { user, token: signToken(user._id) };
 }
 
 async function createDefaultCalendars(user) {
