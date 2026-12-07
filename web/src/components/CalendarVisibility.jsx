@@ -28,6 +28,7 @@ export default function CalendarVisibility({
           {calendar.hidden ? "Show calendar" : "Hide calendar"}
         </button>
 
+        {!calendar.isHolidays && (
         <button
           className="button button--danger"
           type="button"
@@ -36,11 +37,14 @@ export default function CalendarVisibility({
         >
           Delete calendar
         </button>
+        )}
       </div>
 
-      <p className="visibility__note">
-        The main calendar can be renamed, but never hidden or deleted.
-      </p>
+      {calendar.isMain && (
+        <p className="visibility__note">
+          The main calendar can be renamed, but never hidden or deleted.
+        </p>
+      )}
     </section>
   );
 }

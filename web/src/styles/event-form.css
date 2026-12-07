@@ -1,27 +1,76 @@
-.event-form { width: 100%; max-width: 760px; padding-bottom: var(--space-10); }
+.event-form { width: 100%; padding-bottom: var(--space-6); }
 
 .event-form__header { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: var(--space-2) 0 var(--space-8); }
 .event-form__header a { color: var(--c-mute); text-decoration: none; font-size: var(--fs-xs); letter-spacing: 0.04em; }
 .event-form__header a:hover { color: var(--c-fg); }
+.event-form__titlebar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4) clamp(var(--space-6), 8vw, 140px); }
 .event-form__header h1 {
   margin: 0; font-family: var(--font-display); font-weight: 400;
   font-size: var(--fs-3xl); line-height: 1; letter-spacing: var(--ls-display);
 }
 
-/* 2-column grid */
-.event-form__form {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-5);
-  align-items: start;
+/* type: segmented radios */
+.event-form__types { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.event-form__type {
+  position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
+  height: var(--control-h); min-width: 120px; padding: 0 var(--space-4); cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 30%, transparent); font-size: var(--fs-xs);
 }
-.event-form__form > * { grid-column: 1 / -1; }
-.event-form__form > .field:has(#calendar),
-.event-form__form > .field:has(#category),
-.event-form__form > .field:has(#start),
-.event-form__form > .field:has(#end) { grid-column: auto; }
-.event-form__form > .field:has(#start):last-of-type { grid-column: 1 / -1; }
-.event-form__form > .button { justify-self: end; grid-column: 1 / -1; min-width: 170px; margin-top: var(--space-3); }
-.event-form__form #category { text-transform: capitalize; }
-.event-form__error { grid-column: 1 / -1; }
+.event-form__type input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.event-form__type:hover { border-color: var(--c-fg); }
+.event-form__type.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); }
+.event-form__type:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
+
+/* two columns: form | invitees + preview */
+.event-form__form {
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+  gap: var(--space-6) clamp(var(--space-6), 4vw, var(--space-10)); align-items: start;
+}
+.event-form__main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); align-items: start; }
+.event-form__main > .event-form__wide, .event-form__main > .event-form__error { grid-column: 1 / -1; }
+.event-form__side { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+.event-form .event-form__side .invitees { padding-top: 0; border-top: 0; }
+.event-form__error { margin: 0; }
+.event-form__notice, .event-form__bar { grid-column: 1 / -1; }
+
+/* event color */
+.event-form__colors { border: 0; margin: 0; padding: 0; min-width: 0; }
+.event-form__colors legend { padding: 0; margin-bottom: var(--space-2); }
+.event-form__swatches { display: flex; flex-wrap: wrap; gap: var(--space-2); min-height: var(--control-h); align-items: center; }
+.event-form__swatch {
+  position: relative; width: 32px; height: 32px; cursor: pointer;
+  background: var(--swatch); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-fg) 25%, transparent);
+}
+.event-form__swatch:first-child::after {
+  content: ""; position: absolute; inset: 9px; border: 1.5px solid var(--c-bg); border-radius: var(--radius-dot);
+}
+.event-form__swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.event-form__swatch.is-on { outline: 2px solid var(--c-fg); outline-offset: 2px; }
+.event-form__swatch:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 3px; }
+
+/* live preview on paper */
+.event-form__preview-label {
+  margin: 0 0 var(--space-3); font-size: var(--fs-xs); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+}
+.event-form__card { padding: var(--space-5); background: var(--c-paper); color: var(--c-on-paper); }
+.event-form__card p { margin: 0; }
+.event-form__when { font-size: var(--fs-xs); letter-spacing: var(--ls-caps); }
+.event-form__name {
+  margin: var(--space-2) 0 var(--space-4) !important; overflow-wrap: anywhere;
+  font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; letter-spacing: -0.02em;
+}
+.event-form__meta { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-xs); }
+
+/* bottom bar */
+.event-form__bar {
+  display: flex; justify-content: flex-end; gap: var(--space-3);
+  margin-top: var(--space-2); padding-top: var(--space-5); border-top: 1px solid var(--c-line);
+}
+.event-form__bar .button { min-width: 150px; }
+
+@media (max-width: 960px) {
+  .event-form__form { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- react-datepicker ---------- */
 
@@ -61,7 +110,9 @@
 .event-form .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box { width: 90px; }
 
 @media (max-width: 640px) {
-  .event-form__form { grid-template-columns: 1fr; }
-  .event-form__form > .field { grid-column: 1 / -1 !important; }
-  .event-form__form > .button { justify-self: stretch; }
+  .event-form__main { grid-template-columns: minmax(0, 1fr); }
+  .event-form__main > * { grid-column: 1 / -1; }
+  .event-form__type { min-width: 0; flex: 1; justify-content: center; padding: 0 var(--space-2); }
+  .event-form__types { width: 100%; }
+  .event-form__bar .button { flex: 1; min-width: 0; }
 }

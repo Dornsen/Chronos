@@ -2,7 +2,7 @@ import { toApiDateTime } from "./dates";
 
 // Значення форми -> тіло POST /api/events
 export function buildEventPayload(values) {
-  const { calendar, category, name, description, allDay, start, end, location } = values;
+  const { calendar, category, name, description, allDay, start, end, location, color } = values;
 
   const payload = {
     calendar,
@@ -14,6 +14,7 @@ export function buildEventPayload(values) {
   };
 
   if (description.trim()) payload.description = description.trim();
+  if (color) payload.color = color;
 
   if (category === "arrangement") {
     if (end) payload.end = allDay ? end : toApiDateTime(end);

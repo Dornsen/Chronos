@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   addCalendarMember,
@@ -23,12 +23,18 @@ export function useCalendar(id, { onChanged } = {}) {
  
   const [actionError, setActionError] = useState("");
   const [memberError, setMemberError] = useState("");
+  // Збільшуємо, щоб перезавантажити календар (напр. після зміни регіону)
+  const [version, setVersion] = useState(0);
+  const loadedId = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    setCalendar(null);
-    setLoading(true);
+    // Повторне завантаження того ж календаря не ховає сторінку
+    const sameCalendar = loadedId.current === id;
+    loadedId.current = id;
+    if (!sameCalendar) setCalendar(null);
+    setLoading(!sameCalendar);
     setError("");
     setActionError("");
     setMemberError("");
@@ -47,7 +53,7 @@ export function useCalendar(id, { onChanged } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [token, id]);
+  }, [token, id, version]);
 
   async function update(body) {
     const data = await updateCalendar(token, id, body);
@@ -147,8 +153,13 @@ export function useCalendar(id, { onChanged } = {}) {
     });
   }
 
+  function reload() {
+    setVersion((v) => v + 1);
+  }
+
   return {
     calendar,
+    reload,
     loading,
     error,
     update,

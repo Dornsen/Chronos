@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 
 import "../styles/app-header.css";
 import Enso from "./Enso";
@@ -25,9 +25,10 @@ export default function AppHeader() {
 
       <SearchBox />
 
-      <Link className="btn btn--accent app-header__new" to="/events/new">
-        + new event
-      </Link>
+      <NavLink className="btn btn--accent btn--new app-header__new" to="/events/new" end aria-label="New event">
+        <span aria-hidden="true">+</span>
+        <span className="btn__label" aria-hidden="true">new event</span>
+      </NavLink>
 
       <div className="app-header__user">
         <button

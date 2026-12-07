@@ -42,3 +42,30 @@
 .account__burger { font-size: 20px; line-height: 1; color: var(--c-mute); }
 .account__trigger:hover .avatar { border-color: var(--c-fg); }
 .account__trigger:hover .account__burger { color: var(--c-fg); }
+
+.btn--new { gap: 0.6ch; }
+.hsearch-btn { display: none; }
+
+/* phones: search becomes an icon, new event a floating + */
+@media (max-width: 640px) {
+  .hsearch { display: none; }
+  .hsearch-btn {
+    display: grid; place-items: center; flex: none;
+    width: var(--control-h); height: var(--control-h); padding: 0;
+    border: 1px solid color-mix(in srgb, var(--c-fg) 30%, transparent); background: transparent;
+    color: var(--c-fg); cursor: pointer;
+  }
+  .hsearch-btn:hover { border-color: var(--c-fg); }
+  .hsearch-btn svg { width: 16px; height: 16px; }
+  .account__burger { display: none; }
+
+  .btn--new {
+    position: fixed; z-index: 55;
+    right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 56px; height: 56px; padding: 0;
+    font-size: 28px; font-weight: 400; line-height: 1;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  }
+  .btn--new .btn__label { display: none; }
+  .btn--new[aria-current="page"] { display: none; }
+}

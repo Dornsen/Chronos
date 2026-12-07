@@ -1,1 +1,66 @@
-/* Event invitees: email field + list with status and revoke button. Styles go here. */
+/* Invite people: event form and quick-create edit card */
+
+.invitees { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.invitees__title {
+  margin: 0; font-size: var(--fs-xs); font-weight: 400;
+  letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+}
+.invitees__hint { margin: calc(-1 * var(--space-2)) 0 0; font-size: var(--fs-xs); line-height: 1.6; color: var(--c-mute); }
+
+.invitees__add { display: flex; gap: var(--space-2); }
+.invitees__email { flex: 1; min-width: 0; }
+.invitees__button { flex: none; }
+
+.invitees__notice, .invitees__empty { margin: 0; font-size: var(--fs-xs); color: var(--c-mute); }
+.invitees__error:not(.field__error) { margin: 0; }
+
+.invitees__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--c-line); }
+.invitee {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3);
+  min-height: 44px; border-bottom: 1px solid var(--c-line);
+}
+.invitee__email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.invitee__status {
+  padding: 2px 6px; border: 1px solid var(--c-line); white-space: nowrap;
+  font-size: 10px; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+}
+.invitee[data-status="draft"] .invitee__status { border-style: dashed; }
+.invitee[data-status="accepted"] .invitee__status { border-color: var(--c-accent); background: var(--c-accent); color: var(--c-on-accent); }
+.invitee[data-status="declined"] .invitee__email { color: var(--c-mute); text-decoration: line-through; }
+.invitee__revoke {
+  min-height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--c-mute); font: inherit; font-size: var(--fs-xs);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.invitee__revoke:hover:not(:disabled) { color: var(--c-fg); }
+.invitee__revoke:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* full event form */
+.event-form .invitees { padding-top: var(--space-5); border-top: 1px solid var(--c-line); }
+
+/* quick-create card sits on paper: swap the tokens */
+.qc .invitees {
+  --c-fg: var(--c-on-paper);
+  --c-mute: color-mix(in srgb, var(--c-on-paper) 68%, transparent);
+  --c-line: color-mix(in srgb, var(--c-on-paper) 22%, transparent);
+  --c-accent-text: var(--c-on-paper);
+  margin-top: var(--space-3); padding-top: var(--space-4);
+  border-top: 1px solid color-mix(in srgb, var(--c-on-paper) 40%, transparent);
+  color: var(--c-on-paper);
+}
+.qc .invitees__title { color: var(--c-on-paper); }
+.qc .invitees__email { font-size: var(--fs-xs); }
+.qc .invitees__email:focus { border-color: var(--c-on-paper); }
+.qc .invitees__button { background: var(--c-on-paper); border-color: var(--c-on-paper); color: var(--c-paper); padding: 0 var(--space-4); }
+.qc .invitee { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "email revoke" "status revoke"; gap: 2px var(--space-3); padding: var(--space-2) 0; }
+.qc .invitee__email { grid-area: email; font-size: var(--fs-xs); }
+.qc .invitee__status { grid-area: status; justify-self: start; }
+.qc .invitee__revoke { grid-area: revoke; }
+.qc .invitee[data-status="accepted"] .invitee__status { background: var(--c-on-paper); border-color: var(--c-on-paper); color: var(--c-paper); }
+
+@media (max-width: 480px) {
+  .invitee { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "email revoke" "status revoke"; gap: 2px var(--space-3); padding: var(--space-2) 0; }
+  .invitee__email { grid-area: email; }
+  .invitee__status { grid-area: status; justify-self: start; }
+  .invitee__revoke { grid-area: revoke; }
+}

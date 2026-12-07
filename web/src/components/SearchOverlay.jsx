@@ -128,7 +128,11 @@ export default function SearchOverlay({ search }) {
                     className="result__button"
                     type="button"
                     aria-current={index === activeIndex}
-                    onClick={() => setActiveIndex(index)}
+                    onClick={() => {
+                      // на телефоні панелі деталей немає, тож тап одразу відкриває подію
+                      if (window.matchMedia("(max-width: 720px)").matches) open(event);
+                      else setActiveIndex(index);
+                    }}
                     onDoubleClick={() => open(event)}
                   >
                     <span className="result__date">

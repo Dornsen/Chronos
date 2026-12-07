@@ -133,9 +133,16 @@
   .search__body { grid-template-columns: 1fr; }
   .search__detail { display: none; }
   .search__footer { display: none; }
+  .search__input { font-size: 24px; }
+  .search__close { flex: none; width: 40px; height: 40px; padding: 0; font-size: 0; letter-spacing: 0; }
+  .search__close::before { content: "×"; font-size: 24px; line-height: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .search { animation-name: search-fade; }
   .detail { transform: none; }
 }
+
+/* no native clear button in search fields */
+.search__input::-webkit-search-cancel-button,
+.hsearch__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }

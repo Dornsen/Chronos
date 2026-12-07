@@ -1,1 +1,114 @@
-/* Sharing panel (/calendars/:id, right column). Styles go here. */
+/* Sharing panel (/calendars/:id, right column) */
+
+.sharing { container-type: inline-size; }
+.sharing__title { margin: 0; font-size: var(--fs-lg); font-weight: 500; }
+.sharing__hint { margin: var(--space-1) 0 var(--space-5); font-size: var(--fs-xs); line-height: 1.6; color: var(--c-mute); }
+.sharing__error { margin-bottom: var(--space-4) !important; }
+
+/* invite */
+.invite-form {
+  display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+.invite-form .button { padding: 0 var(--space-6); }
+.invite-form__error, .invite-form__note { grid-column: 1 / -1; }
+.invite-form__note { font-size: var(--fs-xs); color: var(--c-mute); }
+.invite-form__note::before { content: "✓ "; color: var(--c-accent-text); }
+
+/* members: a table as in Figma; narrow column → two-line cards (see container query below) */
+.sharing__table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-sm); }
+.sharing__table th:nth-child(2) { width: 116px; }
+.sharing__table th:nth-child(3) { width: 72px; }
+.sharing__table th:nth-child(4) { width: 64px; }
+.sharing__table th {
+  padding: 0 var(--space-3) var(--space-3) 0; text-align: left; vertical-align: bottom; font-weight: 400; line-height: 1.4;
+  font-size: var(--fs-xs); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+  border-bottom: 1px solid var(--c-line);
+}
+.sharing__table th:last-child { padding-right: 0; }
+.person-row > td { padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
+.person-row > td:last-child { padding-right: 0; }
+
+.person { display: flex; align-items: center; gap: var(--space-3); overflow: hidden; }
+.person__avatar {
+  flex: none; width: 32px; height: 32px; border-radius: var(--radius-dot); display: grid; place-items: center;
+  background: var(--cal-2); color: var(--c-bg); font-size: 11px; letter-spacing: 0.04em;
+}
+.person-row:nth-child(3n + 1) .person__avatar { background: var(--cal-1); }
+.person-row:nth-child(3n + 2) .person__avatar { background: var(--cal-4); }
+.person__info { display: flex; flex-direction: column; min-width: 0; }
+.person__name, .person__email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person__email { font-size: var(--fs-xs); color: var(--c-mute); }
+
+.person__access { font-size: var(--fs-xs); white-space: nowrap; }
+.person__color { white-space: nowrap; }
+.person__color > * { vertical-align: middle; }
+.person__manage { text-align: right; }
+
+.person__swatch {
+  display: inline-block; width: 20px; height: 20px; background: var(--member-color);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-fg) 25%, transparent);
+}
+
+/* compact selects: role and own color */
+.person__role-select, .person__color-select {
+  appearance: none; min-height: 32px; max-width: 100%; padding: 0 24px 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 28%, transparent); border-radius: 0;
+  background-color: transparent; color: var(--c-fg);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+  background-size: 4px 4px; background-repeat: no-repeat;
+  font: inherit; font-size: var(--fs-xs); letter-spacing: 0.02em; cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+/* own color: swatch + chevron only, the label is aria-label */
+.person__color-select {
+  width: 28px; margin-left: 4px; padding: 0; color: transparent;
+  border-color: transparent; background-position: calc(50% - 2px) 50%, calc(50% + 2px) 50%;
+  background-image: linear-gradient(45deg, transparent 50%, var(--c-fg) 50%), linear-gradient(135deg, var(--c-fg) 50%, transparent 50%);
+}
+.person__color-select option { color: var(--c-fg); }
+.person__role-select:hover, .person__color-select:hover { border-color: color-mix(in srgb, var(--c-fg) 55%, transparent); }
+.person__role-select:focus-visible, .person__color-select:focus-visible { outline: var(--focus-ring); outline-offset: 0; border-color: var(--c-accent); }
+.person__role-select option, .person__color-select option { background: var(--c-bg); color: var(--c-fg); }
+.person__role-select:disabled, .person__color-select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* remove: quiet text action instead of a full button */
+.person__remove.button {
+  min-height: 32px; padding: 0 var(--space-1);
+  border-color: transparent; font-size: var(--fs-xs);
+}
+.person__remove.button:hover:not(:disabled) { border-color: var(--c-danger); }
+
+.sharing__leave { margin-top: var(--space-6); }
+
+.sharing__levels { margin-top: var(--space-8); font-size: var(--fs-xs); line-height: 1.8; color: var(--c-mute); }
+.sharing__levels-title {
+  margin: 0 0 var(--space-2); font-size: var(--fs-xs); font-weight: 400;
+  letter-spacing: var(--ls-caps); text-transform: uppercase;
+}
+.sharing__levels p { margin: 0; }
+
+@container (max-width: 380px) {
+  .invite-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .invite-form__email { grid-column: 1 / -1; }
+}
+
+/* narrow column: two-line cards, table semantics kept */
+@container (max-width: 419px) {
+  .sharing__table, .sharing__table tbody { display: block; }
+  .sharing__table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .person-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "person manage" "access color";
+    align-items: center; gap: var(--space-2) var(--space-3);
+    padding: var(--space-4) 0; border-bottom: 1px solid var(--c-line);
+  }
+  .person-row > td { padding: 0; border: 0; min-width: 0; }
+  .person { grid-area: person; }
+  .person__access { grid-area: access; padding-left: 44px !important; }
+  .person__color { grid-area: color; display: flex; align-items: center; justify-content: flex-end; }
+  .person__manage { grid-area: manage; }
+  .person__manage:not(:has(*)) { display: none; }
+  .person-row:not(:has(.person__remove)) .person { grid-column: 1 / -1; }
+}

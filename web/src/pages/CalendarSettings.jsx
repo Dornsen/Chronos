@@ -3,6 +3,8 @@ import CalendarGeneralForm from "../components/CalendarGeneralForm";
 import CalendarSharing from "../components/CalendarSharing";
 import CalendarSidebar from "../components/CalendarSidebar";
 import CalendarVisibility from "../components/CalendarVisibility";
+import { HolidaysRegion, HolidaysUpcoming } from "../components/HolidaysSettings";
+import { useAuth } from "../context/AuthContext";
 import { useCalendarSettingsPage } from "../hooks/useCalendarSettingsPage";
 
 
@@ -31,10 +33,20 @@ export default function CalendarSettings() {
     removeMember,
     leave,
     memberError,
+    reload,
+    reloadCalendars,
   } = useCalendarSettingsPage();
+  const { user } = useAuth();
 
  
   const canShare = Boolean(calendar) && !calendar.isMain && !calendar.isHolidays;
+  const isHolidays = Boolean(calendar?.isHolidays);
+
+  // Новий регіон: API міняє свята і назву календаря — оновлюємо обидва списки
+  async function regionChanged() {
+    reload();
+    await reloadCalendars();
+  }
 
   return (
     <div className="calendar-settings">
@@ -58,9 +70,16 @@ export default function CalendarSettings() {
         {calendar && (
           <div key={calendar._id}>
             <header className="calendar-settings__header">
-              <h1 className="calendar-settings__title">{calendar.name}</h1>
+              <h1 className="calendar-settings__title">
+                {/* Регіон видно в полі нижче, тому без "(UA)" */}
+                {isHolidays ? "Holidays" : calendar.name}
+              </h1>
 
-              {calendar.members?.length > 1 && (
+              {isHolidays && (
+                <span className="calendar-settings__badge">View only</span>
+              )}
+
+              {calendar.members?.length > 1 && !isHolidays && (
                 <span className="calendar-settings__badge">
                   Shared · {calendar.members.length}
                 </span>
@@ -78,7 +97,11 @@ export default function CalendarSettings() {
                 )}
             </header>
 
-            <CalendarGeneralForm calendar={calendar} onUpdate={update} />
+            {isHolidays ? (
+              <HolidaysRegion onChanged={regionChanged} />
+            ) : (
+              <CalendarGeneralForm calendar={calendar} onUpdate={update} />
+            )}
 
             <CalendarVisibility
               calendar={calendar}
@@ -89,6 +112,16 @@ export default function CalendarSettings() {
           </div>
         )}
       </main>
+
+      {isHolidays && (
+        <div className="calendar-settings__side">
+          <HolidaysUpcoming
+            key={`${calendar._id}-${user?.region}`}
+            calendar={calendar}
+            region={user?.region || "UA"}
+          />
+        </div>
+      )}
 
       {canShare && (
         <div className="calendar-settings__side">

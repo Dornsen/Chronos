@@ -1,1 +1,44 @@
-/* /settings: profile form. Styles go here. */
+/* /settings */
+
+.settings { width: 100%; max-width: 760px; padding-bottom: var(--space-10); }
+
+.settings__header { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin: var(--space-2) 0 var(--space-8); }
+.settings__header a { color: var(--c-mute); text-decoration: none; font-size: var(--fs-xs); letter-spacing: 0.04em; }
+.settings__header a:hover { color: var(--c-fg); }
+.settings__title {
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: var(--fs-3xl); line-height: 1; letter-spacing: var(--ls-display);
+}
+
+.settings__form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5);
+  align-items: start;
+}
+.settings__form > :is(.settings__subtitle, .settings__error, .settings__avatar, .field:has(#profile-avatar), .settings__saved) { grid-column: 1 / -1; }
+.settings__subtitle {
+  margin: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-line);
+  font-size: var(--fs-xs); font-weight: 400; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+}
+
+.settings__avatar { width: 88px; height: 88px; }
+.settings__avatar-img, .settings__avatar-initials {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: var(--radius-dot);
+}
+.settings__avatar-img { object-fit: cover; box-shadow: 0 0 0 1px var(--c-line); }
+.settings__avatar-initials {
+  background: var(--c-accent); color: var(--c-on-accent);
+  font-family: var(--font-display); font-size: 32px; letter-spacing: -0.02em;
+}
+
+.field__note-text { font-size: var(--fs-xs); line-height: 1.5; color: var(--c-mute); }
+#profile-region { text-transform: uppercase; }
+
+.settings__form > .button { grid-column: 2; justify-self: end; min-width: 170px; margin-top: var(--space-3); }
+.settings__saved { margin: calc(-1 * var(--space-3)) 0 0; justify-self: end; font-size: var(--fs-xs); color: var(--c-mute); }
+.settings__saved::before { content: "✓ "; color: var(--c-accent-text); }
+
+@media (max-width: 600px) {
+  .settings__form { grid-template-columns: minmax(0, 1fr); }
+  .settings__form > .button { grid-column: 1; justify-self: stretch; }
+  .settings__avatar { width: 72px; height: 72px; }
+}

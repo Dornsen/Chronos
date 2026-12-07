@@ -2,16 +2,17 @@ import { useMemo, useState } from "react";
 import {
   addDays, dateKey, DOW_SHORT, formatDayLong, isoWeek, sameDay, startOfMonth, startOfWeek, timeKey,
 } from "../../lib/dates";
-import { ariaLabel, groupByDay } from "../../lib/events";
+import { ariaLabel, eventColor, groupByDay } from "../../lib/events";
 import EventMark from "../EventMark";
 
 const MAX_IN_CELL = 3;
 
 // Month grid with ISO week numbers; the focused week is sharp, others blur by distance.
 // Click on empty day space creates an event.
+// compact (phones): days show marks only, a tap picks the day for the agenda below.
 export default function MonthView({
   date, events, calendarsById, now, selectedId, creatingKey,
-  onCreate, onSelect, onShowDay, onOpenWeek,
+  onCreate, onSelect, onShowDay, onOpenWeek, compact = false, pickedDay, onPickDay,
 }) {
   const month = date.getMonth();
   const gridStart = startOfWeek(startOfMonth(date));
@@ -22,7 +23,8 @@ export default function MonthView({
   const todayRow = Math.floor((startOfWeek(now) - gridStart) / (7 * 86400000));
   const defaultFocus = todayRow >= 0 && todayRow < rowsCount ? todayRow : -1;
   const [hoverRow, setHoverRow] = useState(null);
-  const focusRow = hoverRow ?? defaultFocus;
+  const pickedRow = pickedDay ? Math.floor((startOfWeek(pickedDay) - gridStart) / (7 * 86400000)) : -1;
+  const focusRow = compact ? pickedRow : hoverRow ?? defaultFocus;
 
   const rows = [];
   for (let r = 0; r < rowsCount; r += 1) {
@@ -35,10 +37,10 @@ export default function MonthView({
   }
 
   return (
-    <div className="month" onMouseLeave={() => setHoverRow(null)}>
+    <div className={`month ${compact ? "month--compact" : ""}`} onMouseLeave={() => setHoverRow(null)}>
       <div className="month__dows" aria-hidden="true">
-        <div>WEEK</div>
-        {DOW_SHORT.map((d, i) => <div key={d} className={i > 4 ? "is-weekend" : ""}>{d}</div>)}
+        <div>{compact ? "WK" : "WEEK"}</div>
+        {DOW_SHORT.map((d, i) => <div key={d} className={i > 4 ? "is-weekend" : ""}>{compact ? d[0] : d}</div>)}
       </div>
 
       <div className="month__rows" style={{ "--rows": rowsCount }}>
@@ -50,7 +52,7 @@ export default function MonthView({
               key={row.week}
               className={`month__row ${isFocus ? "is-focus" : ""}`}
               style={{ "--dist": dist }}
-              onMouseEnter={() => setHoverRow(r)}
+              onMouseEnter={compact ? undefined : () => setHoverRow(r)}
             >
               <div className="month__wk">
                 <button
@@ -72,6 +74,25 @@ export default function MonthView({
                 const more = list.length - shown.length;
                 const isToday = sameDay(day, now);
                 const outside = day.getMonth() !== month;
+                if (compact) {
+                  const picked = pickedDay && sameDay(day, pickedDay);
+                  return (
+                    <div key={key} className={`month__cell ${outside ? "is-outside" : ""}`}>
+                      <button
+                        type="button"
+                        className={`mday ${isToday ? "is-today" : ""} ${picked ? "is-picked" : ""}`}
+                        aria-pressed={Boolean(picked)}
+                        aria-label={`${formatDayLong(day)}${isToday ? ", today" : ""}, ${list.length ? `${list.length} event${list.length > 1 ? "s" : ""}` : "no events"}`}
+                        onClick={() => onPickDay(day)}
+                      >
+                        <span className="mday__num">{day.getDate()}</span>
+                        <span className="mday__dots" aria-hidden="true">
+                          {list.slice(0, 3).map((ev) => <EventMark key={ev._id} category={ev.category} color={eventColor(ev)} />)}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                }
                 return (
                   <div
                     key={key}

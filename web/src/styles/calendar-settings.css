@@ -72,47 +72,6 @@
 .visibility__actions .button { min-width: 170px; }
 .visibility__note { margin: var(--space-3) 0 0; font-size: var(--fs-xs); color: var(--c-mute); line-height: 1.6; }
 
-/* ---------- sharing ---------- */
-
-.sharing__title { margin: 0; font-size: var(--fs-lg); font-weight: 500; }
-.sharing__hint { margin: var(--space-1) 0 var(--space-5); font-size: var(--fs-xs); color: var(--c-mute); }
-
-.invite-form { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: var(--space-2); margin-bottom: var(--space-6); }
-.invite-form .button { padding: 0 var(--space-6); }
-
-.sharing__table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.sharing__table th {
-  padding: 0 0 var(--space-3); text-align: left; font-weight: 400;
-  font-size: var(--fs-xs); letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
-  border-bottom: 1px solid var(--c-line);
-}
-.sharing__table td { padding: var(--space-3) 0; border-bottom: 1px solid var(--c-line); vertical-align: middle; }
-.person { display: flex; align-items: center; gap: var(--space-3); }
-.person__avatar {
-  flex: none; width: 32px; height: 32px; border-radius: var(--radius-dot); display: grid; place-items: center;
-  background: var(--cal-2); color: var(--c-bg); font-size: 11px; letter-spacing: 0.04em;
-}
-.person-row:nth-child(3n + 1) .person__avatar { background: var(--cal-1); }
-.person-row:nth-child(3n + 2) .person__avatar { background: var(--cal-4); }
-.person__info { display: flex; flex-direction: column; min-width: 0; }
-.person__name { overflow: hidden; text-overflow: ellipsis; }
-.person__email { font-size: var(--fs-xs); color: var(--c-mute); overflow: hidden; text-overflow: ellipsis; }
-.person__access { white-space: nowrap; padding-right: var(--space-3) !important; }
-.person__color { white-space: nowrap; }
-.person__swatch { display: inline-block; vertical-align: middle; width: 24px; height: 24px; background: var(--member-color); margin-right: var(--space-2); }
-.person__color-select {
-  vertical-align: middle; max-width: 120px; min-height: 28px;
-  border: 1px solid color-mix(in srgb, var(--c-fg) 28%, transparent); background: var(--c-bg); color: var(--c-fg);
-  font: inherit; font-size: var(--fs-xs);
-}
-
-.sharing__levels { margin-top: var(--space-8); font-size: var(--fs-xs); line-height: 1.8; }
-.sharing__levels-title {
-  margin: 0 0 var(--space-2); font-size: var(--fs-xs); font-weight: 400;
-  letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
-}
-.sharing__levels p { margin: 0; }
-
 @media (max-width: 1180px) {
   .calendar-settings { grid-template-columns: 240px minmax(0, 1fr); }
   .calendar-settings__side { grid-column: 2; padding-top: 0; }
@@ -122,16 +81,4 @@
   .calendar-settings > * { padding: var(--space-6) var(--space-4); }
   .calendar-sidebar { border-right: 0; border-bottom: 1px solid var(--c-line); }
   .calendar-settings__side { grid-column: auto; }
-  .invite-form { grid-template-columns: 1fr; }
-
-  /* members table → list */
-  .sharing__table, .sharing__table tbody { display: block; }
-  .sharing__table thead { display: none; }
-  .person-row {
-    display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); align-items: center;
-    padding: var(--space-3) 0; border-bottom: 1px solid var(--c-line);
-  }
-  .person-row > td { padding: 0 !important; border: 0 !important; }
-  .person-row > .person { grid-column: 1 / -1; }
-  .person__access { padding-left: 44px !important; }
 }

@@ -132,8 +132,9 @@ export default function CalendarsHome() {
         </Link>
         <div className="topbar__spacer" />
         <SearchBox />
-        <button type="button" className="btn btn--accent" onClick={(e) => openCreate(e.currentTarget.getBoundingClientRect())} aria-keyshortcuts="n" title="New event (N)">
-          + new event
+        <button type="button" className="btn btn--accent btn--new" onClick={(e) => openCreate(e.currentTarget.getBoundingClientRect())} aria-keyshortcuts="n" aria-label="New event" title="New event (N)">
+          <span aria-hidden="true">+</span>
+          <span className="btn__label" aria-hidden="true">new event</span>
         </button>
         <AccountMenu themeId={themeId} onTheme={pickTheme} />
       </header>
@@ -187,6 +188,18 @@ export default function CalendarsHome() {
                   <span className="folder__name"><span>{f.name}</span></span>
                   <span className="folder__meta">{f.meta}</span>
                 </button>
+                {f._id !== ALL_ID && (
+                  <Link
+                    to={`/calendars/${f._id}`}
+                    className="folder__edit"
+                    aria-label={`${f.name} settings`}
+                    title="Calendar settings"
+                    onMouseEnter={() => setFocus(f._id)}
+                    onFocus={() => setFocus(f._id)}
+                  >
+                    <span aria-hidden="true">⋯</span>
+                  </Link>
+                )}
               </li>
             );
           })}

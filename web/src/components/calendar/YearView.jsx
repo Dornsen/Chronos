@@ -5,8 +5,10 @@ import {
 import { eventColor, groupByDay } from "../../lib/events";
 
 // 12 mini months. Bar under a day = has events (color of the first one).
-// Month name → month view, day → week view.
-export default function YearView({ date, events, now, onOpenMonth, onOpenDay }) {
+// Month name → month view, day → week view. compact (phones): one card per month.
+export default function YearView({
+  date, events, now, onOpenMonth, onOpenDay, compact = false,
+}) {
   const year = date.getFullYear();
   const byDay = useMemo(() => groupByDay(events), [events]);
   const defaultFocus = now.getFullYear() === year ? now.getMonth() : -1;
@@ -26,6 +28,55 @@ export default function YearView({ date, events, now, onOpenMonth, onOpenDay }) 
   function onGridClick(e) {
     const key = e.target.closest("[data-day]")?.dataset.day;
     if (key) onOpenDay(parseDateKey(key));
+  }
+
+  const stats = (
+    <div className="year__stats">
+      <div className="stat">
+        <div className="stat__num">{total}</div>
+        <div className="stat__label">events this year</div>
+      </div>
+      {!compact && busiest >= 0 && (
+        <div className="stat">
+          <div className="stat__num"><span className="plate">{MONTHS[busiest].slice(0, 3).toLowerCase()}</span></div>
+          <div className="stat__label">busiest month</div>
+        </div>
+      )}
+      {now.getFullYear() === year && (
+        <div className="stat">
+          <div className="stat__num">{isoWeek(now)}</div>
+          <div className="stat__label">current week</div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <div className="year year--compact">
+        <ul className="ycards">
+          {MONTHS.map((name, m) => {
+            return (
+              <li key={name}>
+                <button
+                  type="button"
+                  className={`ycard ${m === focus ? "is-focus" : ""}`}
+                  aria-label={`${name} ${year}, ${counts[m]} events. Open month`}
+                  onClick={() => onOpenMonth(new Date(year, m, 1))}
+                >
+                  <span className="ycard__name" aria-hidden="true">{name.slice(0, 3).toLowerCase()}</span>
+                  <span className="ycard__count" aria-hidden="true">
+                    <span className="ycard__num">{counts[m]}</span>
+                    ev
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {stats}
+      </div>
+    );
   }
 
   return (
@@ -88,24 +139,7 @@ export default function YearView({ date, events, now, onOpenMonth, onOpenDay }) 
         })}
       </div>
 
-      <div className="year__stats">
-        <div className="stat">
-          <div className="stat__num">{total}</div>
-          <div className="stat__label">events this year</div>
-        </div>
-        {busiest >= 0 && (
-          <div className="stat">
-            <div className="stat__num"><span className="plate">{MONTHS[busiest].slice(0, 3).toLowerCase()}</span></div>
-            <div className="stat__label">busiest month</div>
-          </div>
-        )}
-        {now.getFullYear() === year && (
-          <div className="stat">
-            <div className="stat__num">{isoWeek(now)}</div>
-            <div className="stat__label">current week</div>
-          </div>
-        )}
-      </div>
+      {stats}
     </div>
   );
 }

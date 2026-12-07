@@ -72,7 +72,7 @@ export function CalendarSwitcher({ calendars, currentId, view, dateParam }) {
   );
 }
 
-// Header search field + shared SearchOverlay.
+// Header search field (icon button on phones) + shared SearchOverlay.
 export function SearchBox({ placeholder = "search events" }) {
   const search = useEventSearch();
   return (
@@ -99,6 +99,12 @@ export function SearchBox({ placeholder = "search events" }) {
         />
         <kbd className="hsearch__kbd" aria-hidden="true">/</kbd>
       </div>
+      <button type="button" className="hsearch-btn" onClick={search.openSearch} aria-label="Search events" aria-keyshortcuts="/">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+      </button>
       {search.isOpen && <SearchOverlay search={search} />}
     </>
   );

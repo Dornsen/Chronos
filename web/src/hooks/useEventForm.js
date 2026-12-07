@@ -49,7 +49,9 @@ export function useEventForm() {
       }
 
       if (failures.length === 0) {
-        navigate("/");
+        // Відкриваємо календар цієї події на її даті, з превʼю
+        // (replace: «назад» не повертає на заповнену форму)
+        navigate(`/events/${eventId}`, { replace: true });
         return;
       }
 
@@ -129,5 +131,6 @@ function initialFromParams(params) {
     start: date ? (allDay ? date : `${date}T${start || "09:00"}`) : "",
     end: date && !allDay && end ? `${date}T${end}` : "",
     location: "",
+    color: "",
   };
 }

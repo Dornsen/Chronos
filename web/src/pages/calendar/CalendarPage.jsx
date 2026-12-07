@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import {
+  useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState,
+} from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import Grain from "../../components/Grain";
 import EventMark from "../../components/EventMark";
@@ -8,6 +10,7 @@ import QuickCreate from "../../components/calendar/QuickCreate";
 import MonthView from "../../components/calendar/MonthView";
 import WeekView from "../../components/calendar/WeekView";
 import YearView from "../../components/calendar/YearView";
+import { AgendaList, dayHeading, WeekAgenda } from "../../components/calendar/DayAgenda";
 import {
   AccountMenu, ALL_ID, CalendarSwitcher, calendarPath, SearchBox,
 } from "../../components/calendar/HeaderParts";
@@ -20,7 +23,9 @@ import {
   addDays, addMonths, addYears, dateKey, defaultStartFor, formatDayLong, formatWeekRange, isoWeek,
   MONTHS, parseDateKey, startOfDay, startOfMonth, startOfWeek, startOfYear,
 } from "../../lib/dates";
-import { ariaLabel, CATEGORIES, CATEGORY_LABEL, timeLabel } from "../../lib/events";
+import {
+  ariaLabel, CATEGORIES, CATEGORY_LABEL, groupByDay, timeLabel,
+} from "../../lib/events";
 import { KEYS, readJSON, writeJSON } from "../../lib/storage";
 import {
   applyAppTheme, getAppTheme, getCalendarTheme, setCalendarTheme,
@@ -59,6 +64,7 @@ export default function CalendarPage() {
   const navigate = useNavigate();
   const now = useNow();
   const wide = useMediaQuery("(min-width: 1100px)");
+  const compact = useMediaQuery("(max-width: 640px)");
 
   const date = useMemo(
     () => parseDateKey(searchParams.get("date")) || startOfDay(new Date()),
@@ -127,6 +133,15 @@ export default function CalendarPage() {
     [calendars],
   );
 
+  // phones: the day picked in month view (agenda under the grid)
+  const [picked, setPicked] = useState(null);
+  useEffect(() => setPicked(null), [view, dateParam]);
+  const pickedDay = picked || sameMonthOrToday(view, date, now);
+  const pickedList = useMemo(
+    () => (compact && view === "month" ? groupByDay(visible).get(dateKey(pickedDay)) || [] : []),
+    [compact, view, visible, pickedDay.getTime()], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
   // ---------- overlays ----------
   const [preview, setPreview] = useState(null); // { event, anchor }
   const [selectedId, setSelectedId] = useState(null); // week side panel
@@ -185,7 +200,24 @@ export default function CalendarPage() {
   const prev = () => go(step(view, date, -1), "prev");
   const next = () => go(step(view, date, 1), "next");
   const today = () => go(new Date());
-  const newEvent = () => openCreate({ day: sameMonthOrToday(view, date, now) });
+  const newEvent = () => openCreate({ day: compact && view === "month" ? pickedDay : sameMonthOrToday(view, date, now) });
+
+  // phones: horizontal swipe on the grid pages through periods
+  const touch = useRef(null);
+  const swipe = compact ? {
+    onTouchStart: (e) => {
+      const t = e.touches[0];
+      touch.current = { x: t.clientX, y: t.clientY };
+    },
+    onTouchEnd: (e) => {
+      if (!touch.current) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touch.current.x;
+      const dy = t.clientY - touch.current.y;
+      touch.current = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? next : prev)();
+    },
+  } : {};
 
   const overlayOpen = Boolean(create || preview || dayList);
   useHotkeys({
@@ -275,8 +307,9 @@ export default function CalendarPage() {
         </nav>
 
         <SearchBox />
-        <button type="button" className="btn btn--accent" onClick={newEvent} aria-keyshortcuts="n" title="New event (N)">
-          + new event
+        <button type="button" className="btn btn--accent btn--new" onClick={newEvent} aria-keyshortcuts="n" aria-label="New event" title="New event (N)">
+          <span aria-hidden="true">+</span>
+          <span className="btn__label" aria-hidden="true">new event</span>
         </button>
         <AccountMenu
           themeId={themeId}
@@ -285,7 +318,7 @@ export default function CalendarPage() {
         />
       </header>
 
-      {view === "month" && (
+      {(view === "month" || (compact && view === "week")) && (
         <div className="toolbar">
           <div className="types" role="group" aria-label="Show event types">
             {CATEGORIES.map((c) => {
@@ -305,9 +338,12 @@ export default function CalendarPage() {
         <p className="banner" role="alert">Could not load events: {eventsError.message}</p>
       )}
 
-      <main className={`stage ${sidePanel ? "stage--panel" : ""}`}>
+      <main className={`stage ${sidePanel ? "stage--panel" : ""}`} {...swipe}>
         {view === "month" && (
           <MonthView
+            compact={compact}
+            pickedDay={pickedDay}
+            onPickDay={setPicked}
             date={date}
             events={visible}
             calendarsById={calendarsById}
@@ -320,7 +356,24 @@ export default function CalendarPage() {
             onOpenWeek={(monday) => goView("week", monday)}
           />
         )}
-        {view === "week" && (
+        {compact && view === "month" && (
+          <section className="agenda" aria-live="polite" aria-label={dayHeading(pickedDay, now)}>
+            <h2 className="agenda__head caps">{dayHeading(pickedDay, now)}</h2>
+            <AgendaList day={pickedDay} events={pickedList} calendarsById={calendarsById} selectedId={preview?.eventId} onSelect={select} />
+          </section>
+        )}
+        {compact && view === "week" && (
+          <WeekAgenda
+            date={date}
+            events={visible}
+            calendarsById={calendarsById}
+            now={now}
+            selectedId={preview?.eventId}
+            onSelect={select}
+            onCreate={openCreate}
+          />
+        )}
+        {!compact && view === "week" && (
           <WeekView
             date={date}
             events={visible}
@@ -339,6 +392,7 @@ export default function CalendarPage() {
             now={now}
             onOpenMonth={(d) => goView("month", d)}
             onOpenDay={(d) => goView("week", d)}
+            compact={compact}
           />
         )}
 

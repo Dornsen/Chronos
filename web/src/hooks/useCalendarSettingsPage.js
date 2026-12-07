@@ -28,6 +28,7 @@ export function useCalendarSettingsPage() {
     calendarsLoading: list.loading,
     calendarsError: list.error,
     createAndOpen,
+    reloadCalendars: list.reload,
     ...current,
   };
 }

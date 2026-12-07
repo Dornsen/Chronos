@@ -19,9 +19,10 @@ export async function apiRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     const method = options.method || "GET";
-    // Для діагностики: показуємо, який саме запит повернув помилку
-    const message = data.error || "Something went wrong";
-    const error = new Error(`${message} (${response.status} ${method} ${url})`);
+    // Діагностика тільки в консоль, користувач бачить чистий текст помилки
+    console.warn(`API ${response.status} ${method} ${url}`, data);
+
+    const error = new Error(data.error || "Something went wrong");
     error.details = data.details || {};
     error.status = response.status;
 
