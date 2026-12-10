@@ -11,7 +11,7 @@ const TYPE_OPTIONS = [
   })),
 ];
 
-// Пошук поверх сторінки. `search` — результат useEventSearch().
+// Search over the page. `search` is the result of useEventSearch().
 export default function SearchOverlay({ search }) {
   const {
     query,
@@ -36,7 +36,7 @@ export default function SearchOverlay({ search }) {
   } = search;
 
   return (
-    // клік по затемненню закриває пошук (з клавіатури — Esc)
+    // a click on the backdrop closes search (from the keyboard: Esc)
     <div
       className="search-backdrop"
       role="presentation"
@@ -44,7 +44,7 @@ export default function SearchOverlay({ search }) {
         if (e.target === e.currentTarget) closeSearch();
       }}
     >
-      {/* Esc і стрілки обробляються на всьому діалозі */}
+      {/* Esc and arrows are handled on the whole dialog */}
       <div
         className="search"
         role="dialog"
@@ -60,7 +60,7 @@ export default function SearchOverlay({ search }) {
             aria-label="Search events"
             autoComplete="off"
             maxLength={100}
-            // пошук відкривається, щоб одразу друкувати
+            // search opens to type right away
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -84,7 +84,7 @@ export default function SearchOverlay({ search }) {
                 aria-pressed={category === option.value}
                 onClick={() => setCategory(option.value)}
               >
-                {/* значок типу (●, ◆, ■) малюється в CSS через data-category */}
+                {/* the type mark (●, ◆, ■) is drawn in CSS via data-category */}
                 {option.label}
               </button>
             ))}
@@ -136,7 +136,7 @@ export default function SearchOverlay({ search }) {
                     type="button"
                     aria-current={index === activeIndex}
                     onClick={() => {
-                      // на телефоні панелі деталей немає, тож тап одразу відкриває подію
+                      // phones have no details panel, so a tap opens the event right away
                       if (window.matchMedia('(max-width: 720px)').matches) open(event);
                       else setActiveIndex(index);
                     }}

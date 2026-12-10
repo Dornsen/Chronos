@@ -8,7 +8,7 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  // «n» — нова подія з будь-якої сторінки (на /events/new вже не потрібно)
+  // "n" opens a new event from any page (not needed on /events/new itself)
   useHotkeys({ n: () => navigate('/events/new') }, pathname !== '/events/new');
 
   return (

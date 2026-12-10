@@ -1,5 +1,5 @@
-// Одне SSE-з'єднання на вкладку (GET /api/live). Після будь-якої зміни календарів
-// чи подій API шле "changed", і підписані хуки перезавантажують свої дані.
+// One SSE connection per tab (GET /api/live). After any change to calendars
+// or events the API sends "changed", and subscribed hooks reload their data.
 const API_URL = import.meta.env.VITE_API_URL;
 const DEBOUNCE_MS = 300;
 
@@ -10,7 +10,7 @@ let timer = null;
 let wasOpen = false;
 
 function notify() {
-  // кілька змін поспіль (напр. подія + запрошення) → одне перезавантаження
+  // several changes in a row (e.g. event + invitation) → one reload
   clearTimeout(timer);
   timer = setTimeout(() => listeners.forEach((fn) => fn()), DEBOUNCE_MS);
 }
@@ -23,7 +23,7 @@ function open(token) {
   wasOpen = false;
   source = new EventSource(`${API_URL}/api/live?token=${encodeURIComponent(token)}`);
   source.addEventListener('changed', notify);
-  // після обриву EventSource сам перепідключається; пропущені зміни підтягуємо одразу
+  // after a break EventSource reconnects by itself; missed changes are loaded at once
   source.addEventListener('open', () => {
     if (wasOpen) notify();
     wasOpen = true;

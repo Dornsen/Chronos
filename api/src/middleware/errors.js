@@ -39,7 +39,7 @@ function toResponse(err) {
   return null;
 }
 
-// Express розпізнає обробник помилок лише за 4 аргументами, тому next лишається
+// Express recognises an error handler only by its 4 arguments, so next stays in the signature
 export function errorHandler(err, req, res, next) {
   const mapped = toResponse(err);
   if (mapped) {

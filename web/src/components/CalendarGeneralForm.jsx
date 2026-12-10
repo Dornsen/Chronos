@@ -97,7 +97,7 @@ export default function CalendarGeneralForm({ calendar, onUpdate }) {
               </label>
             ))}
 
-            {/* "+" — свій колір */}
+            {/* "+" is a custom color */}
             <label
               className="swatch swatch--custom"
               data-active={isCustomColor}
@@ -122,7 +122,7 @@ export default function CalendarGeneralForm({ calendar, onUpdate }) {
           )}
         </div>
 
-        {/* "Theme when opened": на бекенді поки немає такого поля */}
+        {/* "Theme when opened": the backend has no such field yet */}
       </fieldset>
 
       {canEdit && (

@@ -1,4 +1,4 @@
-/* /calendars/:id для календаря Holidays: регіон + найближчі свята */
+/* /calendars/:id for the Holidays calendar: region + upcoming holidays */
 
 .holidays-region { max-width: 412px; }
 .holidays-region__error { margin: var(--space-2) 0 0; font-size: var(--fs-xs); color: var(--c-danger, #F0707A); }
@@ -74,7 +74,7 @@
 .holidays-next__date { font-size: var(--fs-xs); color: var(--c-mute); white-space: nowrap; }
 .holidays-next__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Як у Figma: список праворуч починається на рівні поля Region */
+/* As in Figma: the list on the right starts level with the Region field */
 @media (min-width: 1181px) {
   .calendar-settings__main:has(.holidays-region) + .calendar-settings__side { padding-top: calc(var(--space-8) + 44px + var(--space-8)); }
 }

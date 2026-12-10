@@ -61,7 +61,7 @@ export function useEvents(from, to, calendarIds, { includeInvited = false } = {}
     };
   }, [reload]);
 
-  // Зміни інших користувачів — одразу, без оновлення сторінки
+  // Changes by other users show up at once, without a page reload
   useLive(reload, idsKey !== null);
 
   const normalized = useMemo(() => events.map(normalizeEvent), [events]);

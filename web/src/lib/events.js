@@ -180,7 +180,7 @@ function luminance(hex) {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  // RGB з шістнадцяткового числа (бітові зсуви тут найпряміший запис)
+  // RGB from a hex number (bit shifts are the most direct way to write it)
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
   const b = n & 255;

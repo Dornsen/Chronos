@@ -61,7 +61,7 @@ export default function Login() {
             </div>
           )}
 
-          {/* 403 «не підтверджена пошта» показує VerifyEmailNotice нижче, без дубля помилки */}
+          {/* 403 "email not confirmed" is shown by VerifyEmailNotice below, without a duplicate error */}
           {error && !unverifiedLogin && (
             <p className="auth-form__error" role="alert">
               {error}
@@ -149,7 +149,7 @@ export default function Login() {
   );
 }
 
-// Текст після переходу з листа: ?verified=1 або ?verified=0&reason=expired|invalid
+// Text after following the link from the letter: ?verified=1 or ?verified=0&reason=expired|invalid
 function verifyText(verified, reason) {
   if (verified === '1') return 'Email confirmed. You can sign in now.';
   if (verified !== '0') return '';

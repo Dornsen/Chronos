@@ -4,7 +4,7 @@ import { createCalendar, getCalendars } from '../api/calendars';
 import { useAuth } from '../context/AuthContext';
 import { useLive } from './useLive';
 
-// live: тихо перезавантажувати список, коли хтось змінив календарі (спільний доступ, ролі)
+// live: silently reload the list when someone changes calendars (sharing, roles)
 export function useCalendars({ live = false } = {}) {
   const { token } = useAuth();
 

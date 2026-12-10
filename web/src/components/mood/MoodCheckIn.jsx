@@ -12,8 +12,8 @@ import {
 import { LEVELS, levelWord, moodSettings } from '../../lib/mood';
 import MoodRing from './MoodRing';
 
-// Паперова картка «how was today?»: рівень, відчуття, нотатка до дня.
-// entry — поточний запис дня (або null). onSaved(entry | null) — після збереження / skip.
+// Paper card "how was today?": level, feelings, a note for the day.
+// entry is the current entry of the day (or null). onSaved(entry | null) runs after save / skip.
 export default function MoodCheckIn({
   day, entry, onSaved, onClose, showDayLink = true,
 }) {
@@ -25,7 +25,7 @@ export default function MoodCheckIn({
 
   const [level, setLevel] = useState(entry?.level || 0);
   const [feelings, setFeelings] = useState(entry?.feelings || []);
-  const [note, setNote] = useState(null); // нотатка до дня з API
+  const [note, setNote] = useState(null); // day note from the API
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');

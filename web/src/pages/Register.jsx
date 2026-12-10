@@ -5,7 +5,7 @@ import AuthArt from '../components/AuthArt';
 import VerifyEmailNotice from '../components/VerifyEmailNotice';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 
-// Дані інвайту. Поки немає ендпоінта — null (звичайна реєстрація).
+// Invite data. There is no endpoint yet, so null (a normal sign-up).
 const invite = null;
 
 export default function Register() {

@@ -81,7 +81,7 @@ export default function YearView({
 
   return (
     <div className="year">
-      {/* клік по дню — для миші (делегування); з клавіатури: назва місяця → місяць */}
+      {/* a click on a day is for the mouse (delegated); from the keyboard: month name → month */}
       <div className="year__grid" onMouseLeave={() => setHover(null)} onClick={onGridClick}>
         {MONTHS.map((name, m) => {
           const first = new Date(year, m, 1);

@@ -24,18 +24,18 @@ export function useCalendar(id, { onChanged } = {}) {
 
   const [actionError, setActionError] = useState('');
   const [memberError, setMemberError] = useState('');
-  // Збільшуємо, щоб перезавантажити календар (напр. після зміни регіону)
+  // Bumped to reload the calendar (e.g. after the region changes)
   const [version, setVersion] = useState(0);
   const loadedId = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    // Повторне завантаження того ж календаря не ховає сторінку
+    // Reloading the same calendar does not hide the page
     const sameCalendar = loadedId.current === id;
     loadedId.current = id;
     setLoading(!sameCalendar);
-    // тихе перезавантаження (live, регіон) не стирає показані помилки
+    // a silent reload (live, region) does not clear shown errors
     if (!sameCalendar) {
       setCalendar(null);
       setError('');
@@ -49,7 +49,7 @@ export function useCalendar(id, { onChanged } = {}) {
       })
       .catch((err) => {
         if (cancelled) return;
-        // календар, який був відкритий, видалили або нас прибрали з учасників
+        // the open calendar was deleted or we were removed from its members
         if (sameCalendar && err.status === 404) {
           navigate('/calendars', { replace: true });
           return;
@@ -65,7 +65,7 @@ export function useCalendar(id, { onChanged } = {}) {
     };
   }, [token, id, version]);
 
-  // Зміни інших користувачів (ролі, учасники, видалення) — одразу, без оновлення сторінки
+  // Changes by other users (roles, members, deletion) show up at once, without a page reload
   useLive(() => setVersion((v) => v + 1), Boolean(id));
 
   async function update(body) {

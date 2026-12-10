@@ -385,8 +385,8 @@ button { font: inherit; color: inherit; }
 .yday__bar { position: absolute; left: 28%; right: 28%; bottom: 0; height: 3px; }
 .year__stats { display: flex; gap: var(--space-10); margin-top: auto; }
 
-/* Рік має влазити в екран без прокрутки: висота рядка днів залежить від висоти вікна.
-   --year-top = висота шапки (один рядок >1240px, два рядки ≤1240px). */
+/* The year must fit the screen without scrolling: the day row height depends on the window height.
+   --year-top = header height (one row >1240px, two rows ≤1240px). */
 @media (min-width: 761px) {
   .app--year { --year-top: 88px; }
   .year { --yrow: clamp(13px, calc((100vh - var(--year-top) - 254px) / 21), 22px); }
@@ -812,7 +812,7 @@ button { font: inherit; color: inherit; }
   .week__num { font-size: 26px; }
 }
 
-/* read-only календар: сітка не пропонує створення */
+/* read-only calendar: the grid does not offer creating */
 .is-readonly .month__cell, .is-readonly .week__col, .is-readonly .week__allday-cell { cursor: default; }
 .is-readonly .daynum { cursor: default; }
 .is-readonly .daynum:hover { box-shadow: none; }

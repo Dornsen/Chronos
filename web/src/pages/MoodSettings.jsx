@@ -34,12 +34,12 @@ function Switch({
   );
 }
 
-// /settings/mood: головний перемикач (false ховає все про настрій), підперемикачі,
-// час вечірньої картки, список відчуттів, експорт і видалення історії.
+// /settings/mood: the main switch (false hides everything about mood), sub-switches,
+// the evening card time, the feelings list, export and deleting the history.
 export default function MoodSettings() {
   const { token, user, updateMoodSettings } = useAuth();
   const settings = moodSettings(user);
-  const [history, setHistory] = useState(null); // кількість записаних днів
+  const [history, setHistory] = useState(null); // number of logged days
   const [newFeeling, setNewFeeling] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

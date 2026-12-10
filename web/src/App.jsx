@@ -56,7 +56,7 @@ function AppRoutes() {
         }
       />
 
-      {/* Головна: для гостя — Welcome, після входу — папки календарів */}
+      {/* Home: Welcome for guests, calendar folders after sign-in */}
       <Route path="/" element={isAuthenticated ? <CalendarsHome /> : <Welcome />} />
 
       <Route element={<ProtectedRoute />}>

@@ -1,6 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
-// Подія для AuthContext: токен більше не дійсний (прострочений, змінено пароль, акаунт видалено)
+// Event for AuthContext: the token is no longer valid (expired, password changed, account deleted)
 export const SESSION_EXPIRED_EVENT = 'chronos:session-expired';
 
 export function authHeaders(token) {
@@ -22,10 +22,10 @@ export async function apiRequest(endpoint, options = {}) {
 
   if (!response.ok) {
     const method = options.method || 'GET';
-    // Діагностика тільки в консоль, користувач бачить чистий текст помилки
+    // Diagnostics go to the console only; the user sees a clean error text
     console.warn(`API ${response.status} ${method} ${url}`, data);
 
-    // 401 на запит з токеном — сесія закінчилась: виходимо (вхід з неправильним паролем сюди не потрапляє)
+    // 401 on a request with a token means the session is over: sign out (a sign-in with a wrong password never gets here)
     const hasToken = Boolean(options.headers?.Authorization);
     if (response.status === 401 && hasToken) {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));

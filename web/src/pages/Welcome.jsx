@@ -7,8 +7,8 @@ import {
   addDays, isoWeek, sameDay, startOfWeek,
 } from '../lib/dates';
 
-// Головна для незалогінених: що це + вхід / реєстрація
-// Візерунок подій (індекс кольору на день) — лише декорація
+// Home for guests: what this is + sign in / sign up
+// Event pattern (a color index per day), decoration only
 const PATTERN = [
   [0, 0, 1, 0, 0, 0, 0],
   [1, 0, 0, 2, 0, 0, 0],
@@ -20,7 +20,7 @@ const DOW = [['mo', 'm'], ['tu', 't'], ['we', 'w'], ['th', 't'], ['fr', 'f'], ['
 const COLORS = ['', 'var(--cal-1)', 'var(--cal-2)', 'var(--cal-3)'];
 
 export default function Welcome() {
-  // Міні-місяць навколо поточного тижня
+  // Mini month around the current week
   const now = new Date();
   const weeks = PATTERN.map((days, r) => {
     const monday = addDays(startOfWeek(now), (r - 2) * 7);

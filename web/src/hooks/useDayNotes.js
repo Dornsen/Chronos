@@ -5,10 +5,10 @@ import {
 } from '../api/notes';
 import { useAuth } from '../context/AuthContext';
 
-// Нотатки сторінки дня: до дня, до подій цього дня і до календарів цих подій.
+// Notes of the day page: for the day, for its events and for the calendars of those events.
 export function useDayNotes(dayKey, calendarIds) {
   const { token } = useAuth();
-  const [notes, setNotes] = useState([]); // день + події
+  const [notes, setNotes] = useState([]); // day + events
   const [calendarNotes, setCalendarNotes] = useState([]);
   const [error, setError] = useState('');
   const idsKey = calendarIds.join(',');

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 
 import '../styles/confirm.css';
 
-// Підтвердження у стилі застосунку замість window.confirm.
+// Confirmation in the app style instead of window.confirm.
 // await confirmDialog({ title, text, confirmLabel }) → true / false.
 let show = null;
 
 export function confirmDialog(options) {
-  // ConfirmHost змонтований в App; без нього дію не підтверджуємо
+  // ConfirmHost is mounted in App; without it the action is not confirmed
   if (!show) return Promise.resolve(false);
   return new Promise((resolve) => {
     show({ ...options, resolve });
@@ -35,7 +35,7 @@ export default function ConfirmHost() {
 
   if (!req) return null;
 
-  // клік поза карткою — для миші; з клавіатури закриває Esc (onCancel)
+  // a click outside the card is for the mouse; from the keyboard Esc closes it (onCancel)
   return (
     <dialog
       ref={ref}
@@ -50,7 +50,7 @@ export default function ConfirmHost() {
         <h2 className="confirm__title" id="confirm-title">{req.title}</h2>
         {req.text && <p className="confirm__text" id="confirm-text">{req.text}</p>}
         <div className="confirm__actions">
-          {/* фокус на «скасувати»: Enter нічого не видаляє випадково */}
+          {/* focus on "cancel": Enter never deletes anything by accident */}
           <button type="button" className="button button--secondary" autoFocus onClick={() => finish(false)}>
             cancel
           </button>

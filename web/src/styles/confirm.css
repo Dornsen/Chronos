@@ -1,4 +1,4 @@
-/* Підтвердження (ConfirmDialog) */
+/* Confirmation (ConfirmDialog) */
 .confirm {
   width: min(420px, calc(100vw - 32px)); max-width: none; padding: 0; margin: auto;
   border: 1px solid color-mix(in srgb, var(--c-fg) 22%, transparent);

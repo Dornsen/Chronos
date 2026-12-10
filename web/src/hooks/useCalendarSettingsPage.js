@@ -5,8 +5,8 @@ import { useCalendar } from './useCalendar';
 import { useCalendars } from './useCalendars';
 import { useTransitionNavigate } from './useTransitionNavigate';
 
-// Все, що потрібно сторінці налаштувань: список календарів (сайдбар),
-// вибраний календар і дії над ним.
+// Everything the settings page needs: the calendar list (sidebar),
+// the selected calendar and actions on it.
 export function useCalendarSettingsPage() {
   const { id } = useParams();
   const { user } = useAuth();
@@ -15,7 +15,7 @@ export function useCalendarSettingsPage() {
   const list = useCalendars({ live: true });
   const current = useCalendar(id, { onChanged: list.reload });
 
-  // Створили календар — одразу відкриваємо його налаштування
+  // A calendar was created: open its settings right away
   async function createAndOpen(body) {
     const created = await list.create(body);
     navigate(`/calendars/${created._id}`);

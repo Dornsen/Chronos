@@ -1,4 +1,4 @@
-/* Themes: на <html> ставляться атрибути
+/* Themes: these attributes are set on <html>
    data-theme = graphite-blush | paper-cobalt | charcoal-uv | bone-black | speechless | mint-lilac
    data-blur-weeks, data-reduce-motion, data-calendar-themes = "true" | "false"
-   Задаються змінні кольорів для кожної теми: [data-theme="paper-cobalt"] { ... } */
+   Each theme sets its color variables: [data-theme="paper-cobalt"] { ... } */

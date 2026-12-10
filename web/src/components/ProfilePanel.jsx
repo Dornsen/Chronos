@@ -66,7 +66,7 @@ export default function ProfilePanel({
 
   return (
     <div className={`profile-panel${closing ? ' is-closing' : ''}`}>
-      {/* клік по затемненню — для миші; з клавіатури закривають Esc і кнопка × */}
+      {/* a click on the backdrop is for the mouse; from the keyboard Esc and the × button close it */}
       <div className="profile-panel__backdrop" role="presentation" onClick={requestClose} />
 
       <aside
@@ -90,7 +90,7 @@ export default function ProfilePanel({
             type="button"
             aria-label="Close"
             onClick={requestClose}
-            // фокус переходить у відкриту панель (діалог)
+            // focus moves into the opened panel (dialog)
             autoFocus
           >
             ×

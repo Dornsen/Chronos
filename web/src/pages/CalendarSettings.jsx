@@ -40,7 +40,7 @@ export default function CalendarSettings() {
   const canShare = Boolean(calendar) && !calendar.isMain && !calendar.isHolidays;
   const isHolidays = Boolean(calendar?.isHolidays);
 
-  // Новий регіон: API міняє свята і назву календаря — оновлюємо обидва списки
+  // New region: the API changes the holidays and the calendar name, so both lists are reloaded
   async function regionChanged() {
     reload();
     await reloadCalendars();
@@ -69,7 +69,7 @@ export default function CalendarSettings() {
           <div key={calendar._id}>
             <header className="calendar-settings__header">
               <h1 className="calendar-settings__title">
-                {/* Регіон видно в полі нижче, тому без "(UA)" */}
+                {/* The region is shown in the field below, so no "(UA)" here */}
                 {isHolidays ? 'Holidays' : calendar.name}
               </h1>
 
@@ -85,7 +85,7 @@ export default function CalendarSettings() {
                 </span>
               )}
 
-              {/* Шерити можна лише свої звичайні календарі (не Main / Holidays) */}
+              {/* Only your own ordinary calendars can be shared (not Main / Holidays) */}
               {canShare && calendar.role === 'owner' && (
               <button
                 className="button button--secondary calendar-settings__share"

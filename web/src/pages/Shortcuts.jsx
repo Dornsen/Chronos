@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import '../styles/settings.css';
 import '../styles/shortcuts.css';
 
-// Гарячі клавіші. Працюють, коли фокус не в полі вводу і без Ctrl / Cmd / Alt.
+// Keyboard shortcuts. They work when the focus is not in a text field and without Ctrl / Cmd / Alt.
 const GROUPS = [
   {
     title: 'anywhere',

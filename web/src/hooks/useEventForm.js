@@ -35,7 +35,7 @@ export function useEventForm() {
       const data = await createEvent(token, buildEventPayload(values));
       const eventId = data.event._id;
 
-      // Запрошення паралельно; кожна помилка запамʼятовується окремо
+      // Invitations in parallel; each error is remembered separately
       const results = await Promise.allSettled(
         invitees.map(({ email }) => inviteToEvent(token, eventId, email)),
       );
@@ -45,8 +45,8 @@ export function useEventForm() {
         .map(({ r, email }) => ({ email, message: r.reason.details?.email || r.reason.message }));
 
       if (failures.length === 0) {
-        // Відкриваємо календар цієї події на її даті, з превʼю
-        // (replace: «назад» не повертає на заповнену форму)
+        // Open the calendar of this event on its date, with the preview
+        // (replace: "back" does not return to the filled form)
         navigate(`/events/${eventId}`, { replace: true });
         return;
       }

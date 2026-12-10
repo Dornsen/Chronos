@@ -49,7 +49,7 @@ export function AuthProvider({ children }) {
     }
 
     restoreSession();
-    // лише при першому завантаженні: токен з localStorage уже в стані
+    // only on the first load: the token from localStorage is already in state
   }, []);
 
   // Mood tracker counts "today" in the user's time zone: keep it in sync with the browser.
@@ -64,7 +64,7 @@ export function AuthProvider({ children }) {
       .catch(() => {});
   }, [userId, userTimezone, token]);
 
-  // Будь-який запит отримав 401 з токеном: виходимо, ProtectedRoute веде на /login
+  // Some request got 401 with a token: sign out, ProtectedRoute leads to /login
   useEffect(() => {
     function onExpired() {
       localStorage.removeItem(TOKEN_KEY);
@@ -135,7 +135,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      // провайдер один, у корені; перерендер лише при зміні user / token / loading
+      // one provider at the root; re-renders only when user / token / loading change
       value={{
         user,
         token,

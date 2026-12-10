@@ -17,7 +17,7 @@ const DEFAULTS = {
 function load() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-    // тема спільна з календарними сторінками: null = "Follow system"
+    // the theme is shared with the calendar pages: null = "Follow system"
     const appTheme = getAppTheme();
     const theme = THEMES.some((t) => t.id === appTheme) ? appTheme : DEFAULTS.theme;
     return {
@@ -68,7 +68,7 @@ export function useAppearance({ manageTheme = true } = {}) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
       if (manageTheme) setAppTheme(followSystem ? null : theme);
     } catch {
-      // storage недоступний — просто не зберігаємо
+      // storage is unavailable: just do not save
     }
   }, [settings, manageTheme]);
 

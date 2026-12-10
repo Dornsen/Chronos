@@ -26,7 +26,7 @@ export default function WeekView({
   const focusDay = hoverDay ?? todayIndex;
   const scrollRef = useRef(null);
 
-  // перераховуємо лише при зміні подій або тижня (дата як число — стабільна залежність)
+  // recalculate only when the events or the week change (the date as a number is a stable dependency)
   const weekTime = weekStart.getTime();
   const allDayBars = useMemo(() => layoutAllDay(events, new Date(weekTime)), [events, weekTime]);
   const lanes = allDayBars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
@@ -46,7 +46,7 @@ export default function WeekView({
     if (!el) return;
     const hour = todayIndex >= 0 ? Math.max(0, now.getHours() - 2) : 7;
     el.scrollTop = hour * HOUR_H;
-    // лише при зміні тижня: щохвилинне оновлення now не має смикати прокрутку
+    // only when the week changes: the per-minute update of now must not jerk the scroll
   }, [weekKey]);
 
   function createFromColumn(e, day) {
@@ -92,8 +92,8 @@ export default function WeekView({
       <div className="week__allday" style={{ '--lanes': Math.max(1, lanes) }}>
         <div className="week__allday-label">all day</div>
         {days.map((d, i) => (
-          // клік по порожньому місцю — швидке створення мишею;
-          // з клавіатури подію створюють кнопкою «new event» або клавішею n
+          // a click on an empty spot is quick create for the mouse;
+          // from the keyboard events are created with the "new event" button or the n key
           <div
             key={dateKey(d)}
             className="week__allday-cell"
@@ -141,7 +141,7 @@ export default function WeekView({
           </div>
 
           {days.map((day, i) => (
-            // як вище: створення кліком — для миші, з клавіатури є n
+            // as above: click-to-create is for the mouse, the keyboard has n
             <div
               key={dateKey(day)}
               className={`week__col ${i === focusDay ? 'is-focus' : ''} ${i > 4 ? 'is-weekend' : ''}`}

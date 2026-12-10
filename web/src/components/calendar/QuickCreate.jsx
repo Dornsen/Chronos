@@ -73,7 +73,7 @@ export default function QuickCreate({
         body.end = toOffsetISO(e);
       }
     }
-    // редагування: опис і місце (місце — лише у зустрічі); надсилаємо, якщо змінилось
+    // editing: description and location (location only for arrangements); sent only if changed
     if (editing) {
       const description = form.description.trim();
       if (description !== (editing.description ?? '')) body.description = description;
@@ -81,7 +81,7 @@ export default function QuickCreate({
       if (hasEnd && location !== (editing.location ?? '')) body.location = location;
     }
     const reminderMinutes = toReminderMinutes(form.reminder);
-    // створення: лише якщо задано; редагування: лише якщо змінилось (null вимикає)
+    // create: only if set; edit: only if changed (null turns it off)
     const before = editing ? (editing.reminderMinutes ?? null) : null;
     if (reminderMinutes !== before) {
       body.reminderMinutes = reminderMinutes;
@@ -281,7 +281,7 @@ export default function QuickCreate({
   );
 }
 
-// Календар за замовчуванням: поточний, якщо в нього можна писати, інакше перший доступний
+// Default calendar: the current one if it is writable, otherwise the first writable one
 function pickCalendar(calendars, defaultCalendarId) {
   if (calendars.some((c) => c._id === defaultCalendarId)) return defaultCalendarId;
   return calendars[0]?._id || '';

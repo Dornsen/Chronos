@@ -21,7 +21,7 @@ import { KEYS, readJSON } from '../../lib/storage';
 
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
 
-// /day/2026-12-08: настрій дня, нотатка до дня, події з нотатками, нотатки календарів.
+// /day/2026-12-08: mood of the day, day note, events with notes, calendar notes.
 export default function DayPage() {
   const { date } = useParams();
   const day = parseDateKey(date);
@@ -48,7 +48,7 @@ function Day({ day }) {
   const { events } = useEvents(from, to, calendars.length ? ids : null, { includeInvited: true });
   const dayEvents = useMemo(() => groupByDay(events).get(key) || [], [events, key]);
 
-  // нотатки можна писати лише до подій календарів, де я учасник
+  // notes can be written only for events of calendars I am a member of
   const noteable = dayEvents.filter((ev) => calendarsById[ev.calendar]);
   const dayCalendars = [...new Set(noteable.map((ev) => ev.calendar))]
     .map((id) => calendarsById[id]);
@@ -285,7 +285,7 @@ function Day({ day }) {
   );
 }
 
-// Одна нотатка: текст, час, змінити / видалити.
+// One note: text, time, edit / delete.
 function NoteItem({
   note, onEdit, onRemove, paper = false,
 }) {
@@ -326,7 +326,7 @@ function NoteItem({
             maxLength={2000}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            // фокус у поле, щойно натиснули «edit»
+            // focus the field as soon as "edit" is pressed
             autoFocus
           />
           <div className="note__actions">

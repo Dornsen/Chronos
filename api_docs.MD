@@ -1,74 +1,72 @@
 # Chronos API
 
-Документ для фронтенд-команды. Обновляется вместе с каждым новым эндпоинтом.
-Здесь только реализованные эндпоинты.
+Reference for the Chronos REST API: every implemented endpoint with its request body, answer and errors.
 
-- Base URL: `http://localhost:<PORT>/api` (порт см. `api/.env.example`)
-- Формат: JSON (`Content-Type: application/json`), тело запроса до 100kb
-- Авторизация: заголовок `Authorization: Bearer <token>` (токен выдают `register` и `login`)
-- Даты: ISO 8601 в UTC (`2026-12-01T10:00:00.000Z`)
-- Цвета: HEX `#rrggbb`
+- Base URL: `http://localhost:<PORT>/api` (the port is set in `api/.env`, see `api/.env.example`)
+- Format: JSON (`Content-Type: application/json`), request body up to 100 kb
+- Authorization: header `Authorization: Bearer <token>` (the token is returned by `register` and `login`)
+- Dates: ISO 8601 in UTC (`2026-12-01T10:00:00.000Z`)
+- Colors: HEX `#rrggbb`
+- 🔒 marks routes that need the token
 
-## Формат ошибок
+## Error format
 
 ```json
 { "error": "Validation failed", "details": { "password": "Password is required" } }
 ```
 
-`details` есть у ошибок валидации (`400`) и у конфликтов (`409`). Ключ = поле, значение = текст ошибки, его можно показать под полем формы.
+`details` comes with validation errors (`400`) and conflicts (`409`). Key = field, value = error text that can be shown under the form field.
 
-| Код | Когда |
+| Code | When |
 | --- | --- |
-| 400 | Ошибка валидации, битый JSON, невалидный id |
-| 401 | Нет, неверный или просроченный токен; неверный логин или пароль |
-| 403 | Нет прав на действие |
-| 404 | Ресурс или маршрут не найден |
-| 409 | Конфликт (например, email или логин уже занят) |
-| 500 | Внутренняя ошибка |
+| 400 | Validation error, broken JSON, invalid id |
+| 401 | No token, a wrong or expired token; wrong login or password |
+| 403 | Not allowed to do this |
+| 404 | Resource or route not found |
+| 409 | Conflict (for example, the email or login is already taken) |
+| 500 | Internal error |
 
-## Права доступа к календарям
+## Calendar access rights
 
-У каждого участника календаря есть роль:
+Every member of a calendar has a role:
 
-| Роль | Видит календарь и события | Создаёт, правит, удаляет **любые** события | Управляет календарём (настройки, участники, удаление) |
+| Role | Sees the calendar and its events | Creates, edits, deletes **any** event | Manages the calendar (settings, members, deletion) |
 | --- | --- | --- | --- |
-| `owner` | да | да | да |
-| `editor` | да | да | нет |
-| `viewer` | да | нет | нет |
+| `owner` | yes | yes | yes |
+| `editor` | yes | yes | no |
+| `viewer` | yes | no | no |
 
-- Не участник или несуществующий календарь: **404** `Calendar not found` (не 403, чтобы не раскрывать, что календарь существует).
-- Участник с недостаточной ролью: **403**.
-- Невалидный id в пути: **400** `{ "details": { "calendar": "Invalid calendar id" } }`.
-- Календарь праздников (`isHolidays: true`) только для чтения, даже для владельца: 403.
-- Главный календарь (`isMain: true`) нельзя удалить или скрыть.
+- Not a member, or the calendar does not exist: **404** `Calendar not found` (not 403, so that nobody learns the calendar exists).
+- A member whose role is too low: **403**.
+- Invalid id in the path: **400** `{ "details": { "calendar": "Invalid calendar id" } }`.
+- The holidays calendar (`isHolidays: true`) is read-only, even for its owner: 403.
+- The main calendar (`isMain: true`) cannot be deleted or hidden.
 
 ## Health
 
 ### GET /health
-Проверяет, что API работает и база отвечает (`ping` с таймаутом 2 с). Его же использует Docker healthcheck.
+Checks that the API works and the database answers (`ping` with a 2 s timeout). Docker's healthcheck uses it too.
 
-Ответ `200`: `{ "status": "ok", "db": "up" }`. Если база недоступна — `503`: `{ "status": "error", "db": "down" }`.
+Answer `200`: `{ "status": "ok", "db": "up" }`. If the database is down: `503` `{ "status": "error", "db": "down" }`.
 
 ## Auth
 
-> **Ограничение попыток:** `POST /auth/login`, `POST /auth/register` и `POST /auth/resend-verification` вместе — не больше 10 запросов в минуту с одного IP (настраивается `AUTH_RATE_LIMIT`). Дальше `429 { "error": "Too many attempts, try again in a minute" }` до конца минуты; когда можно повторить, подскажет заголовок `RateLimit`. `GET /auth/me` и ссылка из письма не ограничены.
+> **Rate limit:** `POST /auth/login`, `POST /auth/register` and `POST /auth/resend-verification` together allow at most 10 requests a minute from one IP (set by `AUTH_RATE_LIMIT`). After that: `429 { "error": "Too many attempts, try again in a minute" }` until the minute ends; the `RateLimit` header tells when to retry. `GET /auth/me` and the link from the letter are not limited.
 
 ### POST /auth/register
-Создаёт пользователя и автоматически два календаря: главный `My calendar` (`isMain: true`, нельзя удалить или скрыть) и календарь праздников региона (`isHolidays: true`).
+Creates a user and two calendars at once: the main one, `My calendar` (`isMain: true`, cannot be deleted or hidden), and the holidays calendar of the user's country (`isHolidays: true`).
 
-Тело:
+Body:
 
-| Поле | Тип | Обязательно | Правила |
+| Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| email | string | да | валидный email, уникальный, приводится к нижнему регистру |
-| login | string | **да** | 3–30 символов: латиница, цифры, `_`. Уникальный без учёта регистра, приводится к нижнему регистру (`Hernan_Cortes` → `hernan_cortes`) |
-| password | string | да | от 8 символов, не более 72 байт |
-| name | string | да | 2–50 символов |
-| region | string | нет | код страны ISO 3166-1 alpha-2, по умолчанию `UA`. Страна должна быть в [списке Nager.Date](https://date.nager.at/Country), иначе `400` с `details.region` |
+| email | string | yes | valid email, unique, stored in lower case |
+| login | string | yes | 3–30 characters: Latin letters, digits, `_`. Unique regardless of case, stored in lower case (`Hernan_Cortes` → `hernan_cortes`) |
+| password | string | yes | at least 8 characters, at most 72 bytes |
+| name | string | yes | 2–50 characters |
+| region | string | no | ISO 3166-1 alpha-2 country code, `UA` by default. The country must be in the [Nager.Date list](https://date.nager.at/Country), otherwise `400` with `details.region` |
 
-> ⚠️ `login` обязателен: без него регистрация вернёт `400` с `details.login`. В форму регистрации нужно добавить поле.
-
-Ответ `201` (**токена нет**: сначала надо подтвердить почту, см. «Подтверждение почты»):
+Answer `201` (**no token**: the email has to be confirmed first, see "Email confirmation"):
 ```json
 {
   "user": { "_id": "...", "email": "a@b.com", "login": "hernan_cortes", "name": "Ann", "region": "UA", "emailVerified": false, "createdAt": "...", "updatedAt": "..." },
@@ -76,138 +74,138 @@
   "emailSent": true
 }
 ```
-После регистрации показать экран «Мы отправили письмо на a@b.com, откройте ссылку» с кнопкой «Отправить ещё раз». `emailSent: false` — аккаунт создан, но письмо не ушло (почта на сервере не настроена или ошибка SMTP), можно предложить «Отправить ещё раз».
+After sign-up the client shows "We sent a letter to a@b.com, open the link" with a "Send again" button. `emailSent: false` means the account was created but the letter was not sent (mail is not configured on the server, or an SMTP error); "Send again" can be offered.
 
-Если на сервере `EMAIL_VERIFICATION=off`, ответ как раньше: `{ "user": {... "emailVerified": true}, "token": "<jwt>", "verificationRequired": false }`. Фронту лучше смотреть на `verificationRequired` (или наличие `token`), чтобы работать в обоих режимах.
+If the server runs with `EMAIL_VERIFICATION=off`, the answer has a token right away: `{ "user": {... "emailVerified": true}, "token": "<jwt>", "verificationRequired": false }`. The client should look at `verificationRequired` (or whether `token` is present) to work in both modes.
 
-Ошибки:
-- `400` валидация: `details` по полям (`login`, `email`, `password`, `name`, `region`);
-- `409` занято: `details.email` и/или `details.login` (если заняты оба, придут оба ключа).
+Errors:
+- `400` validation: `details` per field (`login`, `email`, `password`, `name`, `region`);
+- `409` taken: `details.email` and/or `details.login` (if both are taken, both keys come).
 
 ```json
 { "error": "Login is already taken", "details": { "login": "Login is already taken" } }
 ```
 
 ### POST /auth/login
-Тело: `{ "login": "hernan_cortes", "password": "..." }`
+Body: `{ "login": "hernan_cortes", "password": "..." }`
 
-В поле `login` можно прислать **логин или email**: если в строке есть `@`, ищем по email, иначе по логину. Регистр и пробелы по краям не важны.
+The `login` field accepts a **login or an email**: if the string contains `@`, the user is looked up by email, otherwise by login. Case and surrounding spaces do not matter.
 
-Старый формат `{ "email": "a@b.com", "password": "..." }` тоже работает.
+The older form `{ "email": "a@b.com", "password": "..." }` works too.
 
-Ответ `200`: `{ "user": {...}, "token": "<jwt>" }`
+Answer `200`: `{ "user": {...}, "token": "<jwt>" }`
 
-Ошибки:
-- `400` не переданы поля (`details.login`);
-- `401` `Invalid login or password`, одинаковый ответ и для неверного пароля, и для несуществующего пользователя;
-- `403` `Email is not confirmed`: пароль верный, но почта не подтверждена. В `details.email` текст с адресом. Показать его и кнопку «Отправить письмо ещё раз» (`POST /auth/resend-verification` с тем же `login`).
+Errors:
+- `400` missing fields (`details.login`);
+- `401` `Invalid login or password`: the same answer for a wrong password and for an unknown user;
+- `403` `Email is not confirmed`: the password is right but the email is not confirmed. `details.email` holds a message with the address. The client shows it with a "Send the letter again" button (`POST /auth/resend-verification` with the same `login`).
 
-> У пользователей, зарегистрированных до появления логина, поля `login` в объекте пользователя нет. Они входят по email.
+> Users registered before logins existed have no `login` field in the user object. They sign in with their email.
 
-### Подтверждение почты
+### Email confirmation
 
-Новый аккаунт не может войти, пока не откроет ссылку из письма. Пользователи, зарегистрированные до появления подтверждения, считаются подтверждёнными.
+A new account cannot sign in until the link from the letter is opened. Users registered before confirmation existed count as confirmed.
 
-Как это работает:
-1. `POST /auth/register` отправляет письмо «Confirm your email for Chronos» со ссылкой `http://localhost:5000/api/auth/verify-email?token=...`. Ссылка действует 24 часа.
-2. Человек открывает ссылку в браузере. API подтверждает почту и **перенаправляет на страницу входа фронта**:
-   - `/login?verified=1`: почта подтверждена, можно входить (показать «Почта подтверждена»);
-   - `/login?verified=0&reason=expired`: ссылка устарела (показать «Ссылка устарела» и кнопку «Отправить ещё раз»);
-   - `/login?verified=0&reason=invalid`: ссылка неверная или заменена новым письмом.
-   
-   Повторное открытие той же ссылки после подтверждения снова даёт `verified=1`.
-3. Дальше обычный `POST /auth/login`.
+How it works:
+1. `POST /auth/register` sends the letter "Confirm your email for Chronos" with a link `http://localhost:5000/api/auth/verify-email?token=...`. The link is valid for 24 hours.
+2. The person opens the link in a browser. The API confirms the email and **redirects to the sign-in page of the frontend**:
+   - `/login?verified=1`: confirmed, the user can sign in ("Email confirmed");
+   - `/login?verified=0&reason=expired`: the link is too old ("The link has expired" and a "Send again" button);
+   - `/login?verified=0&reason=invalid`: the link is wrong or was replaced by a newer letter.
 
-Приглашения на события, которые пришли на этот email до регистрации, привязываются к аккаунту **после подтверждения**, а не при регистрации.
+   Opening the same link again after confirmation gives `verified=1` again.
+3. Then a normal `POST /auth/login`.
+
+Event invitations sent to this email before sign-up are attached to the account **after confirmation**, not at sign-up.
 
 ### GET /auth/verify-email?token=...
-Открывается из письма, фронту вызывать не нужно. Ответ `302` на `<CLIENT_ORIGIN>/login?verified=...` (см. выше).
+Opened from the letter; the client never calls it. Answer `302` to `<CLIENT_ORIGIN>/login?verified=...` (see above).
 
 ### POST /auth/resend-verification
-Отправить письмо ещё раз. Тело: `{ "login": "hernan_cortes" }` (логин или email, как в `/auth/login`). Новое письмо заменяет старое: прежняя ссылка перестаёт работать.
+Send the letter again. Body: `{ "login": "hernan_cortes" }` (login or email, as in `/auth/login`). The new letter replaces the old one: the previous link stops working.
 
-Ответ `200`: `{ "emailSent": true }`.
+Answer `200`: `{ "emailSent": true }`.
 
-Ошибки:
-- `400` пустое поле (`details.login`);
-- `404` нет такого пользователя;
-- `409` почта уже подтверждена;
-- `429` письмо отправляли меньше минуты назад.
+Errors:
+- `400` empty field (`details.login`);
+- `404` no such user;
+- `409` the email is already confirmed;
+- `429` a letter was sent less than a minute ago.
 
 ### GET /auth/me 🔒
-Текущий пользователь. Ответ `200`: `{ "user": {...} }`. Ошибки: `401`.
+The current user. Answer `200`: `{ "user": {...} }`. Errors: `401`.
 
 ## Users
 
 ### PATCH /users/me 🔒
-Изменить свой профиль. Любое подмножество полей:
+Change your own profile. Any subset of the fields:
 
-| Поле | Тип | Правила |
+| Field | Type | Rules |
 | --- | --- | --- |
-| name | string | 2–50 символов |
-| login | string | как при регистрации. Можно сменить, удалить нельзя |
-| region | string | код страны, как при регистрации. **Меняет календарь праздников** (см. ниже) |
-| avatar | string \| null | URL картинки, до 500 символов. `null` убирает аватар |
-| timezone | string | часовой пояс IANA из браузера (`Intl.DateTimeFormat().resolvedOptions().timeZone`, напр. `Europe/Kyiv`). Нужен mood-трекеру: по нему считается «сегодня» и день события. Не задан — UTC |
+| name | string | 2–50 characters |
+| login | string | as at sign-up. Can be changed, not removed |
+| region | string | country code, as at sign-up. **Switches the holidays calendar** (see below) |
+| avatar | string \| null | picture URL, up to 500 characters. `null` removes the avatar |
+| timezone | string | IANA time zone from the browser (`Intl.DateTimeFormat().resolvedOptions().timeZone`, e.g. `Europe/Kyiv`). The mood tracker needs it to know what "today" is and which day an event falls on. If not set: UTC |
 
-`email` и пароль здесь не меняются, такие поля просто игнорируются.
+`email` and the password are not changed here; such fields are ignored.
 
-Ответ `200`: `{ "user": {...} }`, тот же объект, что в `/auth/me`.
+Answer `200`: `{ "user": {...} }`, the same object as in `/auth/me`.
 
-Ошибки:
-- `400` невалидные поля (`details` по полям) или ничего не прислано;
-- `401` нет токена;
-- `409` логин занят (`details.login`).
+Errors:
+- `400` invalid fields (`details` per field) or nothing sent;
+- `401` no token;
+- `409` the login is taken (`details.login`).
 
-При смене `region` календарь праздников переключается на новую страну: старые праздники удаляются, название меняется на `Holidays (DE)`, праздники новой страны появляются сразу.
+When `region` changes, the holidays calendar switches to the new country: old holidays are removed, the calendar is renamed to e.g. `Holidays (DE)`, and the new country's holidays appear at once.
 
 ### PATCH /users/me/password 🔒
-Сменить пароль. Тело: `{ "currentPassword": "...", "newPassword": "..." }` (новый — как при регистрации: от 8 символов, не больше 72 байт, не равен текущему).
+Change the password. Body: `{ "currentPassword": "...", "newPassword": "..." }` (the new one follows the sign-up rules: at least 8 characters, at most 72 bytes, not equal to the current one).
 
-Ответ `200`: `{ "user": {...}, "token": "<новый jwt>" }`. **Сохраните новый токен**: все старые токены (другие устройства и вкладки) после смены пароля отвечают `401 Session expired, sign in again`.
+Answer `200`: `{ "user": {...}, "token": "<new jwt>" }`. **Keep the new token**: after a password change every older token (other devices and tabs) gets `401 Session expired, sign in again`.
 
-Ошибки:
-- `400` `details.currentPassword: "Wrong password"` (это не `401`: сессия в порядке, разлогинивать не надо) или `details.newPassword`;
-- `429` больше 10 попыток в минуту (общий лимит с `/auth`).
+Errors:
+- `400` `details.currentPassword: "Wrong password"` (not `401`: the session is fine, no need to sign out) or `details.newPassword`;
+- `429` more than 10 attempts a minute (shared limit with `/auth`).
 
 ### DELETE /users/me 🔒
-Удалить аккаунт навсегда. Тело: `{ "password": "..." }` — подтверждение паролем.
+Delete the account for good. Body: `{ "password": "..." }` to confirm.
 
-Удаляется:
-- сам пользователь (email и логин снова свободны);
-- **календари, где он владелец** — главный, праздники и общие, со всеми событиями и заметками в них (другие участники их теряют);
-- его участие в чужих календарях и его заметки там;
-- приглашения на его email;
-- история настроения и все его заметки.
+What is deleted:
+- the user (the email and login become free again);
+- **calendars the user owns**: the main one, holidays and shared ones, with all their events and notes (other members lose them);
+- the user's membership in other calendars and the user's notes there;
+- invitations to the user's email;
+- mood history and all the user's notes.
 
-События, которые он создал в чужих календарях, остаются (`creator: null`).
+Events the user created in other people's calendars stay (`creator: null`).
 
-Ответ `204`. После этого токен отвечает `401`.
-Ошибки: `400` `details.password: "Wrong password"`, `429` слишком много попыток.
+Answer `204`. After that the token gets `401`.
+Errors: `400` `details.password: "Wrong password"`, `429` too many attempts.
 
 ### PATCH /users/me/settings 🔒
-Настройки mood-трекера. Тело: `{ "mood": { ...любое подмножество... } }`
+Mood tracker settings. Body: `{ "mood": { ...any subset... } }`
 
-| Поле | Тип | По умолчанию | Правила |
+| Field | Type | Default | Rules |
 | --- | --- | --- | --- |
-| enabled | boolean | `true` | главный переключатель: `false` прячет всё про настроение, история сохраняется |
-| showOnMonth | boolean | `true` | метки настроения в месяце |
-| yearMap | boolean | `true` | карта года |
-| checkIn | boolean | `true` | вечерняя карточка «how was today?» (её показывает фронт) |
-| checkInTime | string | `"21:00"` | `HH:mm`, местное время |
-| feelings | string[] | `calm, focused, tired, anxious, proud, grateful, social` | до 20 штук, каждое 1–20 символов; пробелы по краям и повторы (без учёта регистра) убираются |
+| enabled | boolean | `true` | main switch: `false` hides everything about mood, the history is kept |
+| showOnMonth | boolean | `true` | mood marks in the month view |
+| yearMap | boolean | `true` | year map |
+| checkIn | boolean | `true` | the evening "how was today?" card (shown by the client) |
+| checkInTime | string | `"21:00"` | `HH:mm`, local time |
+| feelings | string[] | `calm, focused, tired, anxious, proud, grateful, social` | up to 20, each 1–20 characters; surrounding spaces and duplicates (case-insensitive) are removed |
 
-Настройки приходят в объекте пользователя (`/auth/me`, ответы `PATCH`): `user.settings.mood`.
+The settings come in the user object (`/auth/me`, `PATCH` answers): `user.settings.mood`.
 
-Ответ `200`: `{ "user": {...} }`. Ошибки: `400` с `details["mood.<поле>"]` или ничего не прислано.
+Answer `200`: `{ "user": {...} }`. Errors: `400` with `details["mood.<field>"]`, or nothing sent.
 
 ## Calendars
 
-Все роуты требуют `Authorization: Bearer <token>`.
+All routes need `Authorization: Bearer <token>`.
 
-### Объект календаря
+### Calendar object
 
-Каждый календарь приходит в таком виде. Поля `role`, `hidden` и `eventColor` верхнего уровня относятся **к текущему пользователю**.
+Every calendar comes in this shape. The top-level `role`, `hidden` and `eventColor` are about **the current user**.
 
 ```json
 {
@@ -233,157 +231,157 @@
 }
 ```
 
-| Поле | Описание |
+| Field | Meaning |
 | --- | --- |
-| `color` | Цвет календаря, общий для всех участников. |
-| `isMain` | Главный календарь пользователя: нельзя удалить или скрыть. |
-| `isHolidays` | Календарь праздников: события только для чтения; нельзя удалить, переименовать, менять описание; можно скрыть и сменить цвет. |
-| `owner` | id владельца. |
-| `members[].eventColor` | Цвет событий, созданных этим участником (`null` = цвет календаря). |
-| `role` | Моя роль: `owner` / `editor` / `viewer`. |
-| `hidden` | Скрыт ли календарь **у меня** (у других участников своё значение). |
-| `eventColor` | Мой цвет событий в этом календаре (`null` = цвет календаря). |
+| `color` | Calendar color, the same for all members. |
+| `isMain` | The user's main calendar: cannot be deleted or hidden. |
+| `isHolidays` | Holidays calendar: read-only events; cannot be deleted, renamed or given a description; can be hidden and recolored. |
+| `owner` | Owner's id. |
+| `members[].eventColor` | Color of the events this member creates (`null` = calendar color). |
+| `role` | My role: `owner` / `editor` / `viewer`. |
+| `hidden` | Whether the calendar is hidden **for me** (other members have their own value). |
+| `eventColor` | My event color in this calendar (`null` = calendar color). |
 
-Поля, которые клиент не может менять (`isMain`, `isHolidays`, `members`, `_id` и т.д.), в теле запросов молча игнорируются.
+Fields the client cannot change (`isMain`, `isHolidays`, `members`, `_id` and so on) are silently ignored in request bodies.
 
 ### GET /calendars
-Все календари, где я участник, включая скрытые (у них `hidden: true`) и расшаренные со мной.
-Порядок: главный, праздники, остальные по дате создания.
+All calendars I am a member of, including hidden ones (`hidden: true`) and ones shared with me.
+Order: main, holidays, then the rest by creation date.
 
-Ответ `200`: `{ "calendars": [<календарь>, ...] }`
+Answer `200`: `{ "calendars": [<calendar>, ...] }`
 
 ### POST /calendars
-Создать календарь. Создатель становится `owner`.
+Create a calendar. The creator becomes its `owner`.
 
-| Поле | Тип | Обязательно | Правила |
+| Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| name | string | да | 1–100 символов (пробелы по краям обрезаются) |
-| description | string | нет | до 500 символов |
-| color | string | нет | `#rrggbb`, по умолчанию `#3b82f6` |
+| name | string | yes | 1–100 characters (surrounding spaces are trimmed) |
+| description | string | no | up to 500 characters |
+| color | string | no | `#rrggbb`, `#3b82f6` by default |
 
-Ответ `201`: `{ "calendar": <календарь> }`. Ошибки: `400` валидация.
+Answer `201`: `{ "calendar": <calendar> }`. Errors: `400` validation.
 
 ### GET /calendars/:id
-Ответ `200`: `{ "calendar": <календарь> }`. Ошибки: `400` невалидный id, `404` нет или я не участник.
+Answer `200`: `{ "calendar": <calendar> }`. Errors: `400` invalid id, `404` not found or I am not a member.
 
 ### PATCH /calendars/:id
-Общие настройки. Только `owner`. Можно прислать любое подмножество полей.
+Shared settings. `owner` only. Any subset of the fields.
 
-Тело: `{ "name"?, "description"?, "color"? }` (правила как в POST).
+Body: `{ "name"?, "description"?, "color"? }` (rules as in POST).
 
-Ответ `200`: `{ "calendar": <календарь> }`.
-Ошибки:
-- `400` нет ни одного из полей или значение невалидно;
-- `403` не владелец; у календаря праздников меняют `name` или `description`;
-- `404` нет или я не участник.
+Answer `200`: `{ "calendar": <calendar> }`.
+Errors:
+- `400` none of the fields sent, or an invalid value;
+- `403` not the owner; changing `name` or `description` of the holidays calendar;
+- `404` not found or I am not a member.
 
 ### PATCH /calendars/:id/me
-Мои личные настройки в календаре. Любая роль.
+My personal settings for a calendar. Any role.
 
-| Поле | Тип | Правила |
+| Field | Type | Rules |
 | --- | --- | --- |
-| hidden | boolean | скрыть / показать календарь у себя |
-| eventColor | string \| null | `#rrggbb`; `null` сбрасывает на цвет календаря |
+| hidden | boolean | hide / show the calendar for me |
+| eventColor | string \| null | `#rrggbb`; `null` resets it to the calendar color |
 
-Ответ `200`: `{ "calendar": <календарь> }`.
-Ошибки: `400` нет ни одного из полей или значение невалидно, `403` попытка скрыть главный календарь, `404` нет или я не участник.
+Answer `200`: `{ "calendar": <calendar> }`.
+Errors: `400` none of the fields sent or an invalid value, `403` trying to hide the main calendar, `404` not found or I am not a member.
 
 ### DELETE /calendars/:id
-Удаляет календарь **и все его события**. Только `owner`.
+Deletes the calendar **and all its events**. `owner` only.
 
-Ответ `204` без тела.
-Ошибки: `403` не владелец, главный календарь или календарь праздников; `404` нет или я не участник.
+Answer `204` without a body.
+Errors: `403` not the owner, the main calendar or the holidays calendar; `404` not found or I am not a member.
 
-## Календарь праздников
+## Holidays calendar
 
-У каждого пользователя есть календарь `isHolidays: true` с государственными праздниками страны из `region` (данные [Nager.Date](https://date.nager.at)).
+Every user has a calendar with `isHolidays: true` holding the national holidays of the country in `region` (data from [Nager.Date](https://date.nager.at)).
 
-- Праздники приходят **обычными событиями** через `GET /events` и `GET /events/search`. Отдельного эндпоинта нет.
-- Каждый праздник — событие на весь день (`allDay: true`), категория `reminder`:
-  - `name`: название на местном языке, например `Великдень`;
-  - `description`: название на английском (`Easter Sunday`), пустое, если совпадает с `name`;
+- Holidays come as **ordinary events** through `GET /events` and `GET /events/search`. There is no separate endpoint.
+- Each holiday is an all-day event (`allDay: true`) of category `reminder`:
+  - `name`: the name in the local language, e.g. `Великдень`;
+  - `description`: the English name (`Easter Sunday`), empty if it equals `name`;
   - `creator: null`, `canEdit: false`.
-- Только государственные праздники: региональные не попадают.
-- Текущий и следующий год заполняются при регистрации. Другие годы (в пределах ±10 лет от текущего) подгружаются сами при первом `GET /events` за этот период.
-- Если сервис праздников недоступен, всё остальное работает: праздники просто появятся позже, при следующих запросах.
-- Календарь только для чтения. Можно скрыть (`PATCH /calendars/:id/me`) и сменить цвет (`PATCH /calendars/:id`). Удалить, переименовать и поделиться нельзя.
-- Страна меняется через `PATCH /users/me` с новым `region`.
+- National holidays only: regional ones are not included.
+- The current and next year are filled in at sign-up. Other years (within ±10 years from now) are loaded on the first `GET /events` for that period.
+- If the holidays service is down, everything else keeps working: the holidays appear later, on following requests.
+- The calendar is read-only. It can be hidden (`PATCH /calendars/:id/me`) and recolored (`PATCH /calendars/:id`). It cannot be deleted, renamed or shared.
+- The country is changed with `PATCH /users/me` and a new `region`.
 
-## Участники календаря (шеринг)
+## Calendar members (sharing)
 
-Все роуты требуют `Authorization: Bearer <token>`. Список участников приходит в поле `members` объекта календаря (см. выше), отдельного GET нет.
+All routes need `Authorization: Bearer <token>`. The member list comes in the `members` field of the calendar object (see above); there is no separate GET.
 
-- Поделиться можно только своими обычными календарями. Главный (`isMain`) и календарь праздников (`isHolidays`) не шарятся: `403`.
-- Роль `owner` одна, это создатель. Передать её нельзя, выдавать можно только `editor` и `viewer`.
-- Новые права действуют сразу, перелогиниваться не нужно.
-- В пути `:userId` можно писать `me`, это текущий пользователь.
+- Only your own ordinary calendars can be shared. The main calendar (`isMain`) and the holidays calendar (`isHolidays`) cannot: `403`.
+- There is one `owner`, the creator. The role cannot be handed over; only `editor` and `viewer` can be given.
+- New rights work at once, no need to sign in again.
+- In the path, `:userId` can be `me`, meaning the current user.
 
 ### POST /calendars/:id/members
-Добавить участника. Только `owner`.
+Add a member. `owner` only.
 
-| Поле | Тип | Обязательно | Правила |
+| Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| email | string | да | email **зарегистрированного** пользователя, регистр не важен |
-| role | string | нет | `editor` или `viewer`, по умолчанию `viewer` |
+| email | string | yes | email of a **registered** user, case does not matter |
+| role | string | no | `editor` or `viewer`, `viewer` by default |
 
-Ответ `201`: `{ "calendar": <календарь>, "emailSent": true }`, новый участник уже в `members`. Ему уходит письмо «вам открыли календарь». `emailSent: false` — письмо не ушло (почта не настроена или SMTP-ошибка), но участник всё равно добавлен.
+Answer `201`: `{ "calendar": <calendar>, "emailSent": true }`; the new member is already in `members`. They get a letter "a calendar was shared with you". `emailSent: false` means the letter was not sent (mail not configured or an SMTP error), but the member is added anyway.
 
-Ошибки:
-- `400` невалидный email или роль (`details.email`, `details.role`);
-- `403` я не владелец; главный календарь или календарь праздников;
-- `404` `Calendar not found`: нет календаря или я не участник;
-- `404` `User not found` с `details.email`: такого пользователя нет;
-- `409` с `details.email`: уже участник (в том числе сам владелец).
+Errors:
+- `400` invalid email or role (`details.email`, `details.role`);
+- `403` I am not the owner; the main or holidays calendar;
+- `404` `Calendar not found`: no such calendar or I am not a member;
+- `404` `User not found` with `details.email`: no such user;
+- `409` with `details.email`: already a member (including the owner).
 
 ### PATCH /calendars/:id/members/:userId
-Сменить роль участника. Только `owner`. Тело: `{ "role": "editor" }` (`editor` или `viewer`).
+Change a member's role. `owner` only. Body: `{ "role": "editor" }` (`editor` or `viewer`).
 
-Ответ `200`: `{ "calendar": <календарь> }`.
+Answer `200`: `{ "calendar": <calendar> }`.
 
-Ошибки:
-- `400` невалидный `userId` или роль;
-- `403` я не владелец; попытка сменить роль владельца;
-- `404` календарь не найден, или этот пользователь не участник.
+Errors:
+- `400` invalid `userId` or role;
+- `403` I am not the owner; trying to change the owner's role;
+- `404` calendar not found, or this user is not a member.
 
 ### DELETE /calendars/:id/members/:userId
-Один роут на два случая:
+One route for two cases:
 
-| Кто вызывает | `:userId` | Что происходит | Ответ |
+| Who calls | `:userId` | What happens | Answer |
 | --- | --- | --- | --- |
-| `owner` | id другого участника | участник удалён | `200` `{ "calendar": <календарь> }` |
-| любой участник, кроме `owner` | `me` или свой id | **выйти из календаря** | `204` без тела |
+| `owner` | another member's id | the member is removed | `200` `{ "calendar": <calendar> }` |
+| any member except `owner` | `me` or own id | **leave the calendar** | `204` without a body |
 
-События, которые создал ушедший участник, остаются в календаре. Их цвет становится цветом календаря, если у события нет своего `color`.
+Events created by the member who left stay in the calendar. Their color becomes the calendar color unless the event has its own `color`.
 
-Ошибки:
-- `403` не владелец удаляет другого; владелец пытается выйти (календарь можно только удалить);
-- `404` календарь не найден или я не участник; удаляемый не участник.
+Errors:
+- `403` a non-owner removes someone else; the owner tries to leave (the calendar can only be deleted);
+- `404` calendar not found or I am not a member; the user being removed is not a member.
 
 ## Events
 
-Все роуты требуют `Authorization: Bearer <token>`.
+All routes need `Authorization: Bearer <token>`.
 
-### Даты и часовые пояса (важно)
+### Dates and time zones (important)
 
-Бывает два вида дат.
+There are two kinds of dates.
 
-**1. Событие со временем** (`allDay: false`). Отправлять ISO 8601 **с часовым поясом**: `"2026-12-05T10:00:00+02:00"` или `"2026-12-05T08:00:00Z"`. Дата без пояса (`"2026-12-05T10:00:00"`) даёт 400.
-Сервер хранит и отдаёт UTC (`"2026-12-05T08:00:00.000Z"`). Показывать через `new Date(event.start)`: браузер сам переведёт в часовой пояс пользователя. Одна встреча у участника в Киеве будет в 10:00, в Тбилиси в 12:00.
+**1. Timed event** (`allDay: false`). Send ISO 8601 **with a time zone**: `"2026-12-05T10:00:00+02:00"` or `"2026-12-05T08:00:00Z"`. A date without a zone (`"2026-12-05T10:00:00"`) gives 400.
+The server stores and returns UTC (`"2026-12-05T08:00:00.000Z"`). Show it with `new Date(event.start)`: the browser converts it to the user's time zone. The same meeting is at 10:00 for a member in Kyiv and at 12:00 in Tbilisi.
 
-**2. Событие на весь день** (`allDay: true`). Отправлять **только дату**: `"start": "2026-12-05"`, `"end": "2026-12-07"` (последний день включительно). Это «плавающая» дата: 5 декабря у всех, в любом часовом поясе.
-Сервер отдаёт `start: "2026-12-05T00:00:00.000Z"`, `end: "2026-12-07T23:59:59.999Z"`. Показывать по дате **без перевода в местное время**: `event.start.slice(0, 10)`.
+**2. All-day event** (`allDay: true`). Send **only the date**: `"start": "2026-12-05"`, `"end": "2026-12-07"` (the last day is included). It is a "floating" date: 5 December for everyone, in any time zone.
+The server returns `start: "2026-12-05T00:00:00.000Z"`, `end: "2026-12-07T23:59:59.999Z"`. Show it by its date **without converting to local time**: `event.start.slice(0, 10)`.
 
-### Категории
+### Categories
 
-| category | end, если не прислан | Особые поля |
+| category | end, if not sent | Special fields |
 | --- | --- | --- |
-| `arrangement` | start + 60 минут | `location` (до 200 символов) |
-| `reminder` | всегда = start (присланный end игнорируется) | — |
-| `task` | = start (срок) | `done` (boolean, по умолчанию `false`) |
+| `arrangement` | start + 60 minutes | `location` (up to 200 characters) |
+| `reminder` | always = start (a sent end is ignored) | — |
+| `task` | = start (the deadline) | `done` (boolean, `false` by default) |
 
-Поля чужой категории не сохраняются (например, `location` у задачи).
+Fields of another category are not saved (for example, `location` of a task).
 
-### Объект события
+### Event object
 
 ```json
 {
@@ -409,165 +407,165 @@
 }
 ```
 
-| Поле | Описание |
+| Field | Meaning |
 | --- | --- |
-| `color` | **Готовый цвет для отрисовки**, рисовать только им. Берётся первый заданный: свой цвет события → личный `eventColor` создателя в этом календаре → цвет календаря. |
-| `customColor` | Свой цвет этого события или `null`, если его нет. Нужен форме редактирования: показать, что выбран отдельный цвет, и дать кнопку «сбросить». |
-| `reminderMinutes` | За сколько минут до `start` прислать напоминание на почту, или `null` (без напоминания). См. «Напоминания на почту». |
-| `canEdit` | Может ли текущий пользователь менять и удалять событие (роль `editor`/`owner`, не календарь праздников). |
-| `canMarkDone` | Может ли текущий пользователь отметить задачу выполненной (`task`, любая роль, включая `viewer`). |
-| `creator` | Кто создал; `null`, если пользователь удалён, и у праздников. |
-| `invitees` | Приглашённые по email: `[{ "email", "user": id или null, "status": "pending" \| "accepted" \| "declined" }]`. `user: null`, пока человек не зарегистрировался. |
-| `myInvitation` | `{ "status": "pending" }`, если **меня** пригласили на это событие, иначе `null`. По нему показывать кнопки «Принять» / «Отклонить». |
+| `color` | **The final color to draw with**; draw only with it. The first one set wins: the event's own color → the creator's personal `eventColor` in this calendar → the calendar color. |
+| `customColor` | The event's own color, or `null` if it has none. The edit form needs it to show that a separate color is chosen and to offer "reset". |
+| `reminderMinutes` | How many minutes before `start` to send an email reminder, or `null` (no reminder). See "Email reminders". |
+| `canEdit` | Whether the current user may change and delete the event (role `editor`/`owner`, not the holidays calendar). |
+| `canMarkDone` | Whether the current user may mark the task done (`task`, any role including `viewer`). |
+| `creator` | Who created it; `null` if the user was deleted, and for holidays. |
+| `invitees` | People invited by email: `[{ "email", "user": id or null, "status": "pending" \| "accepted" \| "declined" }]`. `user: null` until the person signs up. |
+| `myInvitation` | `{ "status": "pending" }` if **I** am invited to this event, otherwise `null`. Use it to show "Accept" / "Decline". |
 
 ### GET /events
-События за период для экранов неделя / месяц / год. Возвращает события, которые **пересекаются** с периодом (`start < to` и `end >= from`), отсортированные по `start`.
+Events of a period for the week / month / year screens. Returns events that **overlap** the period (`start < to` and `end >= from`), sorted by `start`.
 
-| Query | Обязательно | Описание |
+| Query | Required | Meaning |
 | --- | --- | --- |
-| from | да | Начало периода, ISO с часовым поясом. |
-| to | да | Конец периода (не включительно), ISO с часовым поясом. Позже `from`, не дальше 400 дней. |
-| calendars | нет | `id1,id2`. Без него: все мои календари, **кроме скрытых**, плюс события чужих календарей, на которые меня пригласили (кроме отклонённых). С ним: только эти календари, без приглашений. |
-| categories | нет | `task,reminder`, из `arrangement`, `reminder`, `task`. |
+| from | yes | Start of the period, ISO with a time zone. |
+| to | yes | End of the period (exclusive), ISO with a time zone. After `from`, at most 400 days later. |
+| calendars | no | `id1,id2`. Without it: all my calendars **except hidden ones**, plus events of other calendars I am invited to (except declined). With it: only these calendars, no invitations. |
+| categories | no | `task,reminder`, from `arrangement`, `reminder`, `task`. |
 
-Пример: `GET /api/events?from=2026-12-01T00:00:00%2B02:00&to=2027-01-01T00:00:00%2B02:00`
-(в query `+` надо кодировать как `%2B`, удобнее через `encodeURIComponent`).
+Example: `GET /api/events?from=2026-12-01T00:00:00%2B02:00&to=2027-01-01T00:00:00%2B02:00`
+(`+` must be encoded as `%2B` in the query; `encodeURIComponent` does it).
 
-Ответ `200`: `{ "events": [<событие>, ...] }` (не более 2000).
-Ошибки: `400` невалидные `from`/`to`/`categories`/`calendars`, `404` в `calendars` есть чужой или несуществующий календарь.
+Answer `200`: `{ "events": [<event>, ...] }` (at most 2000).
+Errors: `400` invalid `from`/`to`/`categories`/`calendars`, `404` `calendars` contains someone else's or a missing calendar.
 
 ### GET /events/search
-Поиск для строки поиска: подстрока в `name` или `description`, без учёта регистра (`спор` найдёт «Спортзал»).
+Search for the search bar: a substring of `name` or `description`, case-insensitive (`gym` finds "Gym day").
 
-| Query | Обязательно | Описание |
+| Query | Required | Meaning |
 | --- | --- | --- |
-| q | да | Текст, 1–100 символов. |
-| calendars | нет | Как в `GET /events`. Без него: все мои, кроме скрытых. |
-| categories | нет | Как в `GET /events`. |
+| q | yes | Text, 1–100 characters. |
+| calendars | no | As in `GET /events`. Without it: all mine except hidden ones. |
+| categories | no | As in `GET /events`. |
 
-Ответ `200`: `{ "events": [<событие>, ...] }` (не более 50, по `start`).
+Answer `200`: `{ "events": [<event>, ...] }` (at most 50, by `start`).
 
 ### POST /events
-Создать событие. Нужна роль `editor` или `owner` в календаре.
+Create an event. Needs role `editor` or `owner` in the calendar.
 
-| Поле | Тип | Обязательно | Правила |
+| Field | Type | Required | Rules |
 | --- | --- | --- | --- |
-| calendar | string | да | id календаря |
-| category | string | да | `arrangement` / `reminder` / `task` |
-| name | string | да | до 150 символов |
-| start | string | да | см. «Даты и часовые пояса» |
-| end | string | нет | не раньше `start` |
-| allDay | boolean | нет | по умолчанию `false` |
-| description | string | нет | до 2000 символов |
-| location | string | нет | только `arrangement` |
-| done | boolean | нет | только `task` |
-| color | string \| null | нет | свой цвет события, HEX `#rrggbb`. Важнее цвета календаря и `eventColor` |
-| reminderMinutes | number \| null | нет | напоминание на почту: `0`, `5`, `10`, `15`, `30`, `60`, `120`, `1440` минут до начала, по умолчанию `null` (нет) |
+| calendar | string | yes | calendar id |
+| category | string | yes | `arrangement` / `reminder` / `task` |
+| name | string | yes | up to 150 characters |
+| start | string | yes | see "Dates and time zones" |
+| end | string | no | not earlier than `start` |
+| allDay | boolean | no | `false` by default |
+| description | string | no | up to 2000 characters |
+| location | string | no | `arrangement` only |
+| done | boolean | no | `task` only |
+| color | string \| null | no | the event's own color, HEX `#rrggbb`. Wins over the calendar color and `eventColor` |
+| reminderMinutes | number \| null | no | email reminder: `0`, `5`, `10`, `15`, `30`, `60`, `120`, `1440` minutes before the start, `null` (none) by default |
 
-Ответ `201`: `{ "event": <событие> }`.
-Ошибки: `400` валидация, `403` роль `viewer` или календарь праздников, `404` календарь не найден или я не участник.
+Answer `201`: `{ "event": <event> }`.
+Errors: `400` validation, `403` role `viewer` or the holidays calendar, `404` calendar not found or I am not a member.
 
 ### GET /events/:id
-Ответ `200`: `{ "event": <событие> }`. Ошибки: `400` невалидный id, `404` нет или я не участник календаря.
+Answer `200`: `{ "event": <event> }`. Errors: `400` invalid id, `404` not found or I am not a member of its calendar.
 
 ### PATCH /events/:id
-Любое подмножество полей из POST.
+Any subset of the POST fields.
 
-- `editor` / `owner`: любые поля **любого** события календаря.
-- `viewer`: только `{ "done": true/false }` и только у `task`.
-- Перенос в другой календарь (`calendar`): нужна роль `editor`+ в **обоих** календарях.
-- Новый `start` без `end`: длительность сохраняется (событие просто сдвигается).
-- Смена `allDay`: нужно прислать и новый `start` в нужном формате.
-- `{ "color": "#22c55e" }` задаёт свой цвет события (видят все участники), `{ "color": null }` сбрасывает его. Роль `editor`+, как и другие поля.
-- `{ "reminderMinutes": 60 }` меняет время напоминания, `{ "reminderMinutes": null }` выключает его. Роль `editor`+.
+- `editor` / `owner`: any field of **any** event in the calendar.
+- `viewer`: only `{ "done": true/false }` and only for a `task`.
+- Moving to another calendar (`calendar`): needs role `editor` or higher in **both** calendars.
+- A new `start` without `end`: the duration is kept (the event just moves).
+- Changing `allDay`: a new `start` in the matching format must be sent too.
+- `{ "color": "#22c55e" }` sets the event's own color (all members see it), `{ "color": null }` resets it. Role `editor` or higher, like other fields.
+- `{ "reminderMinutes": 60 }` changes the reminder time, `{ "reminderMinutes": null }` turns it off. Role `editor` or higher.
 
-Ответ `200`: `{ "event": <событие> }`.
-Ошибки: `400` валидация или нечего обновлять, `403` не хватает прав, `404` событие или целевой календарь не найдены.
+Answer `200`: `{ "event": <event> }`.
+Errors: `400` validation or nothing to update, `403` not enough rights, `404` event or target calendar not found.
 
 ### DELETE /events/:id
-Роль `editor` или `owner`. Ответ `204`.
-Ошибки: `403` роль `viewer` или календарь праздников, `404` нет или я не участник.
+Role `editor` or `owner`. Answer `204`.
+Errors: `403` role `viewer` or the holidays calendar, `404` not found or I am not a member.
 
-## Напоминания на почту
+## Email reminders
 
-`reminderMinutes` задаётся в `POST /events` / `PATCH /events/:id`. Допустимые значения: `0` (в момент начала), `5`, `10`, `15`, `30`, `60`, `120`, `1440` (за сутки) или `null` (без напоминания). Другое значение, в том числе строка `"30"`, даёт `400` с `details.reminderMinutes`.
+`reminderMinutes` is set in `POST /events` / `PATCH /events/:id`. Allowed values: `0` (at the start), `5`, `10`, `15`, `30`, `60`, `120`, `1440` (a day before) or `null` (no reminder). Any other value, including the string `"30"`, gives `400` with `details.reminderMinutes`.
 
-Как работает:
-- Сервер раз в минуту ищет события, у которых наступило время `start − reminderMinutes`, и шлёт письмо: «"Standup" starts in 30 minutes», время (в UTC), место, календарь и ссылку на `/events/:id`. Возможна задержка до минуты.
-- Кому: **всем участникам календаря** (любая роль, включая создателя) и **приглашённым, которые приняли** приглашение. `pending` и `declined` не получают. Каждый получает одно письмо.
-- Каждое напоминание отправляется **один раз**. Если перенести событие (`start`) или поменять `reminderMinutes`, напоминание планируется заново на новое время. Правка других полей (название, цвет…) повторного письма не вызывает.
-- Если время напоминания уже прошло (событие создали за 10 минут до начала с напоминанием «за час», или сервер был выключен), письмо уходит сразу, но только пока событие ещё не началось (допуск 5 минут). Напоминания о прошедших событиях не отправляются.
-- `allDay`: отсчёт идёт от 00:00 UTC дня события («за 60 минут» = 23:00 UTC накануне). Текст письма: «"Trip" is on Saturday 5 December 2026 (all day)».
-- `task`: отсчёт от дедлайна (`start`), в письме «is due in …».
-- Напоминание общее для события, а не личное: его видят и меняют все, у кого роль `editor`+. У календаря праздников напоминаний нет (он только для чтения).
-- Без настроенного SMTP письма не уходят, только пишутся в лог сервера.
+How it works:
+- Once a minute the server looks for events whose `start − reminderMinutes` has come and sends a letter: "\"Standup\" starts in 30 minutes", the time (in UTC), place, calendar and a link to `/events/:id`. It can be up to a minute late.
+- To whom: **all members of the calendar** (any role, the creator included) and **invitees who accepted**. `pending` and `declined` invitees get nothing. Everyone gets one letter.
+- Each reminder is sent **once**. If the event is moved (`start`) or `reminderMinutes` changes, the reminder is scheduled again for the new time. Editing other fields (name, color…) does not send it again.
+- If the reminder time has already passed (the event was created 10 minutes before its start with a "1 hour before" reminder, or the server was off), the letter goes at once, but only while the event has not started yet (5 minutes of tolerance). No reminders for past events.
+- `allDay`: counted from 00:00 UTC of the event day ("60 minutes before" = 23:00 UTC the day before). The letter says "\"Trip\" is on Saturday 5 December 2026 (all day)".
+- `task`: counted from the deadline (`start`); the letter says "is due in …".
+- The reminder belongs to the event, not to one person: everyone with role `editor` or higher sees and changes it. The holidays calendar has no reminders (it is read-only).
+- Without SMTP settings letters are not sent, only written to the server log.
 
-## Приглашения на событие
+## Event invitations
 
-Пригласить можно **любой email**, даже если у человека ещё нет аккаунта. На email уходит письмо с названием, временем (в UTC), местом и ссылкой:
-- зарегистрированному — на `/events/:id`;
-- незарегистрированному — на `/register`. Приглашение ждёт со статусом `pending`, и после регистрации с этим email событие сразу появляется у человека.
+**Any email** can be invited, even if the person has no account yet. The email gets a letter with the name, time (in UTC), place and a link:
+- for a registered user, to `/events/:id`;
+- for an unregistered one, to `/register`. The invitation waits as `pending`, and after sign-up with this email the event appears for the person at once.
 
-Что может приглашённый (он не участник календаря):
-- видит событие в `GET /events`, `GET /events/search`, `GET /events/:id` (`canEdit: false`, `canMarkDone: false`);
-- отвечает через `PATCH /events/:id/invitation`, ответ можно поменять;
-- не может менять, удалять событие и приглашать других (`403`), не видит сам календарь.
+What an invitee can do (they are not a member of the calendar):
+- see the event in `GET /events`, `GET /events/search`, `GET /events/:id` (`canEdit: false`, `canMarkDone: false`);
+- answer with `PATCH /events/:id/invitation`; the answer can be changed;
+- they cannot change or delete the event or invite others (`403`), and do not see the calendar itself.
 
-Отклонённое событие пропадает из списков, но по `GET /events/:id` остаётся доступным, чтобы можно было передумать.
+A declined event disappears from the lists but stays reachable with `GET /events/:id`, so the person can change their mind.
 
 ### POST /events/:id/invitees
-Пригласить. Роль `editor` или `owner`. Тело: `{ "email": "friend@example.com" }` (регистр не важен).
+Invite. Role `editor` or `owner`. Body: `{ "email": "friend@example.com" }` (case does not matter).
 
-Ответ `201`: `{ "event": <событие>, "emailSent": true }`. `emailSent: false` — приглашение сохранено, но письмо не ушло (почта на сервере не настроена или ошибка SMTP).
+Answer `201`: `{ "event": <event>, "emailSent": true }`. `emailSent: false` means the invitation is saved but the letter was not sent (mail not configured on the server, or an SMTP error).
 
-Ошибки:
-- `400` невалидный email (`details.email`) или уже 50 приглашённых;
-- `403` роль `viewer` / приглашённый / календарь праздников;
-- `404` событие не найдено;
-- `409` email уже приглашён, или это участник календаря, он и так видит событие (`details.email`).
+Errors:
+- `400` invalid email (`details.email`) or already 50 invitees;
+- `403` role `viewer` / an invitee / the holidays calendar;
+- `404` event not found;
+- `409` the email is already invited, or it belongs to a calendar member who sees the event anyway (`details.email`).
 
 ### DELETE /events/:id/invitees/:email
-Отозвать приглашение. Роль `editor` или `owner`. Email в пути через `encodeURIComponent`.
+Withdraw an invitation. Role `editor` or `owner`. Put the email in the path with `encodeURIComponent`.
 
-Ответ `200`: `{ "event": <событие> }`. Человек сразу теряет доступ к событию.
+Answer `200`: `{ "event": <event> }`. The person loses access to the event at once.
 
-Ошибки: `403` нет прав, `404` событие не найдено или этот email не приглашён.
+Errors: `403` not allowed, `404` event not found or this email is not invited.
 
 ### PATCH /events/:id/invitation
-Ответ на приглашение, вызывает **сам приглашённый**. Тело: `{ "status": "accepted" }` или `{ "status": "declined" }`.
+Answer to an invitation, called by **the invitee**. Body: `{ "status": "accepted" }` or `{ "status": "declined" }`.
 
-Ответ `200`: `{ "event": <событие> }`, в нём `myInvitation.status` уже новый.
+Answer `200`: `{ "event": <event> }` with the new `myInvitation.status`.
 
-Ошибки: `400` статус не `accepted` / `declined` (`details.status`), `404` события нет или меня на него не приглашали.
+Errors: `400` status is not `accepted` / `declined` (`details.status`), `404` no such event or I am not invited to it.
 
-## Mood-трекер 🔒
+## Mood tracker 🔒
 
-Раз в день — настроение `level` от 1 до 5 (слова и картинку рисует фронт) и необязательные чувства из списка пользователя. Видит **только сам пользователь**.
+Once a day: a mood `level` from 1 to 5 (the client draws the words and picture) and optional feelings from the user's own list. Seen **only by the user**.
 
-- `date` — **местный календарный день** пользователя, строка `YYYY-MM-DD` (не момент времени).
-- Если `settings.mood.enabled = false`, все `/mood/*` отвечают `403 { "error": "mood_disabled" }`, **кроме** `GET /mood/export` и `DELETE /mood`. Данные при выключении не удаляются.
+- `date` is the user's **local calendar day**, a string `YYYY-MM-DD` (not a moment in time).
+- If `settings.mood.enabled = false`, every `/mood/*` route answers `403 { "error": "mood_disabled" }`, **except** `GET /mood/export` and `DELETE /mood`. Turning the tracker off does not delete data.
 
 ### GET /mood?from=2026-10-26&to=2026-12-06
-Записи за период (обе даты включительно, не больше 400 дней). Для сетки месяца — один запрос на 6 недель, для года — на год.
+Entries of a period (both dates included, at most 400 days). One request per 6 weeks for the month grid, one per year for the year view.
 
-Ответ `200`: `{ "entries": [{ "date": "2026-11-02", "level": 4, "feelings": ["calm"] }, ...] }` по возрастанию даты.
-Ошибки: `400` `details.from` / `details.to`.
+Answer `200`: `{ "entries": [{ "date": "2026-11-02", "level": 4, "feelings": ["calm"] }, ...] }` in ascending date order.
+Errors: `400` `details.from` / `details.to`.
 
 ### PUT /mood/:date
-Записать день. Тело: `{ "level": 4, "feelings": ["calm", "proud"] }` (`feelings` необязательно). Повторное сохранение **перезаписывает** запись (не присланные `feelings` = пусто).
+Save a day. Body: `{ "level": 4, "feelings": ["calm", "proud"] }` (`feelings` is optional). Saving again **overwrites** the entry (missing `feelings` = empty).
 
-Ответ `200`: `{ "entry": { "date", "level", "feelings" } }`.
+Answer `200`: `{ "entry": { "date", "level", "feelings" } }`.
 
-Ошибки (`400`, в `details`):
-- `level` не целое 1–5 (строка `"3"` тоже ошибка);
-- `feelings` не из списка пользователя или больше 10;
-- `date` невалидная или **в будущем** («сегодня» — в часовом поясе пользователя; если `timezone` не задан, разрешается любой день, где уже наступило сегодня).
+Errors (`400`, in `details`):
+- `level` is not an integer 1–5 (the string `"3"` is an error too);
+- `feelings` not from the user's list, or more than 10;
+- `date` is invalid or **in the future** ("today" in the user's time zone; if `timezone` is not set, any day that has already begun somewhere is allowed).
 
 ### DELETE /mood/:date
-Удалить запись дня («skip today»). Ответ `204`.
+Delete a day's entry ("skip today"). Answer `204`.
 
 ### GET /mood/stats?month=2026-11 · ?year=2026
-Считается на лету.
+Computed on the fly.
 
 ```json
 {
@@ -584,22 +582,22 @@
 }
 ```
 
-| Поле | Что это |
+| Field | Meaning |
 | --- | --- |
-| `logged` | сколько дней периода записано |
-| `days` | сколько дней периода уже наступило (для текущего месяца — до сегодня) |
-| `average` | средний `level`, до 0.1; `null`, если записей нет |
-| `distribution` | сколько дней с каждым уровнем |
-| `byCalendar` | для каждого моего календаря (кроме праздников): среднее в дни с событием этого календаря **минус** среднее в остальные записанные дни. Только если в обеих группах ≥ 3 дня. По убыванию `delta`: первый — «lighter with», последний — «heavier with». `days` — записанные дни с событиями |
-| `streak` | дней подряд с записью до сегодня (или до вчера, если сегодня ещё не записано) |
-| `bestMonth` | только для `?year=`: `{ "month": "2026-11", "average": 4.1 }` — месяц с лучшим средним (≥ 5 записей), или `null` |
+| `logged` | how many days of the period have an entry |
+| `days` | how many days of the period have already come (for the current month, up to today) |
+| `average` | average `level`, to 0.1; `null` if there are no entries |
+| `distribution` | how many days have each level |
+| `byCalendar` | for each of my calendars (except holidays): the average on days with an event of this calendar **minus** the average on the other logged days. Only if both groups have ≥ 3 days. Sorted by `delta` descending: the first is "lighter with", the last is "heavier with". `days` = logged days with events |
+| `streak` | days in a row with an entry up to today (or up to yesterday if today is not logged yet) |
+| `bestMonth` | only for `?year=`: `{ "month": "2026-11", "average": 4.1 }`, the month with the best average (≥ 5 entries), or `null` |
 
-День события считается в часовом поясе пользователя (событие в 23:30 UTC в Киеве — уже следующий день); события на весь день — по своей дате.
+The day of an event is counted in the user's time zone (an event at 23:30 UTC is already the next day in Kyiv); all-day events by their own date.
 
-Ошибки: `400` нет `month`/`year` или неверный формат.
+Errors: `400` no `month`/`year` or a wrong format.
 
 ### GET /mood/export
-Работает и при выключенном трекере. Отдаётся как файл `chronos-mood-YYYY-MM-DD.json`:
+Works even when the tracker is off. Downloaded as the file `chronos-mood-YYYY-MM-DD.json`:
 
 ```json
 {
@@ -612,13 +610,13 @@
 ```
 
 ### DELETE /mood
-Удалить **всю** историю настроения (заметки к дням остаются). Работает и при выключенном трекере. Ответ `204`.
+Delete **the whole** mood history (day notes stay). Works even when the tracker is off. Answer `204`.
 
-## Заметки 🔒
+## Notes 🔒
 
-Личные заметки к дню, событию или календарю. Видит только автор (общих заметок пока нет). Работают всегда, независимо от mood-трекера.
+Private notes for a day, an event or a calendar. Only the author sees them (there are no shared notes yet). They work independently of the mood tracker.
 
-Объект заметки:
+Note object:
 ```json
 {
   "_id": "...", "author": "<my id>", "target": "event",
@@ -626,53 +624,53 @@
   "text": "Bring slides", "createdAt": "...", "updatedAt": "..."
 }
 ```
-- `target: "day"` → есть `date` (`YYYY-MM-DD`);
-- `target: "event"` → есть `event` и `calendar` (календарь события);
-- `target: "calendar"` → есть `calendar`.
+- `target: "day"` → has `date` (`YYYY-MM-DD`);
+- `target: "event"` → has `event` and `calendar` (the event's calendar);
+- `target: "calendar"` → has `calendar`.
 
 ### GET /notes
-Ровно один из вариантов, иначе `400`:
+Exactly one of the variants, otherwise `400`:
 
-| Query | Ответ |
+| Query | Answer |
 | --- | --- |
-| `from=2026-11-01&to=2026-11-30` | `{ "notes": [...] }` — мои заметки к дням периода **и** к событиям этих дней, по дате. У заметок к событиям тоже есть `date`: день события в моём часовом поясе (или `from`, если событие началось раньше) |
-| то же + `&fields=date` | `{ "dates": ["2026-11-11", "2026-11-12"] }` — только дни, где есть заметки (уголки в сетке месяца) |
-| `event=<id>` | `{ "notes": [...] }` — мои заметки к событию |
-| `calendar=<id>` | `{ "notes": [...] }` — мои заметки к календарю |
+| `from=2026-11-01&to=2026-11-30` | `{ "notes": [...] }`: my notes for the days of the period **and** for events on those days, by date. Event notes have a `date` too: the event's day in my time zone (or `from` if the event started earlier) |
+| the same + `&fields=date` | `{ "dates": ["2026-11-11", "2026-11-12"] }`: only the days that have notes (the corner marks in the month grid) |
+| `event=<id>` | `{ "notes": [...] }`: my notes for the event |
+| `calendar=<id>` | `{ "notes": [...] }`: my notes for the calendar |
 
-Для `event` / `calendar` нужен доступ (участник календаря, любая роль), иначе `404`. Период — не больше 400 дней.
+`event` / `calendar` need access (a member of the calendar, any role), otherwise `404`. The period is at most 400 days.
 
 ### POST /notes
-Тело: `{ "target": "day", "date": "2026-11-11", "text": "..." }`, или `{ "target": "event", "event": "<id>", "text": "..." }`, или `{ "target": "calendar", "calendar": "<id>", "text": "..." }`.
+Body: `{ "target": "day", "date": "2026-11-11", "text": "..." }`, or `{ "target": "event", "event": "<id>", "text": "..." }`, or `{ "target": "calendar", "calendar": "<id>", "text": "..." }`.
 
-`text`: 1–2000 символов (пробелы по краям обрезаются). Заметку к событию или календарю может написать любой участник календаря, включая `viewer`. Приглашённый на событие (не участник) — нет.
+`text`: 1–2000 characters (surrounding spaces are trimmed). Any member of the calendar, `viewer` included, can write a note for an event or calendar. An event invitee who is not a member cannot.
 
-Ответ `201`: `{ "note": {...} }`.
-Ошибки: `400` (`details.target` / `text` / `date` / `event` / `calendar`), `404` события или календаря нет или нет доступа.
+Answer `201`: `{ "note": {...} }`.
+Errors: `400` (`details.target` / `text` / `date` / `event` / `calendar`), `404` no such event or calendar, or no access.
 
 ### PATCH /notes/:id
-Только автор. Тело: `{ "text": "..." }` (меняется только текст). Ответ `200`: `{ "note": {...} }`. Ошибки: `400`, `404` (нет такой заметки **у меня**).
+Author only. Body: `{ "text": "..." }` (only the text changes). Answer `200`: `{ "note": {...} }`. Errors: `400`, `404` (no such note **of mine**).
 
 ### DELETE /notes/:id
-Только автор. Ответ `204`. Ошибки: `404`.
+Author only. Answer `204`. Errors: `404`.
 
-### Когда заметки удаляются сами
-- удалили событие → заметки к нему;
-- удалили календарь → заметки к нему и к его событиям;
-- участник вышел или его удалили из календаря → **его** заметки к календарю и его событиям;
-- событие перенесли в другой календарь → заметки едут с ним; заметки тех, кто не участник нового календаря, удаляются;
-- сменили регион → заметки к старым праздникам удаляются вместе с ними.
+### When notes are deleted automatically
+- an event is deleted → its notes;
+- a calendar is deleted → notes for it and for its events;
+- a member leaves or is removed from a calendar → **their** notes for the calendar and its events;
+- an event is moved to another calendar → the notes move with it; notes of people who are not members of the new calendar are deleted;
+- the region changes → notes for the old holidays are deleted with them.
 
-## Живые обновления 🔒
+## Live updates 🔒
 
 ### GET /live?token=...
-Server-Sent Events: соединение остаётся открытым. Токен передаётся в query, потому что `EventSource` в браузере не умеет слать заголовки. Без токена или с плохим токеном — `401`.
+Server-Sent Events: the connection stays open. The token goes in the query because the browser's `EventSource` cannot send headers. No token or a bad one: `401`.
 
-После любого успешного `POST` / `PATCH` / `DELETE` в `/calendars...` или `/events...` всем открытым вкладкам приходит:
+After any successful `POST` / `PATCH` / `DELETE` on `/calendars...` or `/events...` every open tab receives:
 
 ```
 event: changed
 data: {"scope":"events"}
 ```
 
-`scope` — `events` или `calendars`. Данных в сообщении нет: клиент просто заново загружает то, что показывает, и видит только то, к чему у него есть доступ. Каждые 25 с сервер шлёт комментарий `: ping`, чтобы прокси не закрывали соединение. При обрыве браузер переподключается сам через 3 с (`retry: 3000`).
+`scope` is `events` or `calendars`. The message carries no data: the client reloads what it shows and sees only what it has access to. Every 25 s the server sends a `: ping` comment so that proxies do not close the connection. After a break the browser reconnects by itself in 3 s (`retry: 3000`).

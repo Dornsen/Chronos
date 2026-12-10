@@ -24,7 +24,7 @@
   .keys__row { grid-template-columns: 128px minmax(0, 1fr); }
 }
 
-/* широкі екрани: дві колонки (зліва anywhere + search, справа calendar) */
+/* wide screens: two columns (anywhere + search on the left, calendar on the right) */
 @media (min-width: 1100px) {
   .keys-page {
     max-width: 1320px;

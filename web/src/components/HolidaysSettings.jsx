@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEvents } from '../hooks/useEvents';
 import { addDays, startOfDay } from '../lib/dates';
 
-// Країни, для яких Nager.Date віддає свята. Перші — найчастіші для нас.
+// Countries Nager.Date has holidays for. The first ones are the most common for us.
 const PINNED = ['GE', 'UA', 'PL', 'DE', 'GB', 'US', 'FR'];
 const OTHERS = [
   'AD', 'AL', 'AM', 'AR', 'AT', 'AU', 'AX', 'BA', 'BB', 'BE', 'BG', 'BJ', 'BO',
@@ -105,7 +105,7 @@ function RegionPicker({ value, onChange, disabled }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-labelledby={`${id}-label ${id}-value`}
-        // aria-disabled, а не disabled: фокус лишається на кнопці під час збереження
+        // aria-disabled, not disabled: focus stays on the button while saving
         aria-disabled={disabled || undefined}
         onClick={() => {
           if (disabled) return;
@@ -120,7 +120,7 @@ function RegionPicker({ value, onChange, disabled }) {
       {open && (
         <div className="region__panel">
           <input
-            // фокус у пошук одразу після відкриття списку (як у нативному select)
+            // focus goes to search right after the list opens (like a native select)
             autoFocus
             className="region__search"
             type="search"
@@ -139,7 +139,7 @@ function RegionPicker({ value, onChange, disabled }) {
           />
           <ul ref={listRef} className="region__list" id={`${id}-list`} role="listbox" aria-label="Countries">
             {options.map((c, i) => (
-              // клавіатура керує списком через поле пошуку (aria-activedescendant)
+              // the keyboard drives the list through the search field (aria-activedescendant)
               <li
                 key={c.code}
                 id={`${id}-${c.code}`}
@@ -162,7 +162,7 @@ function RegionPicker({ value, onChange, disabled }) {
   );
 }
 
-// Найближчі свята календаря Holidays.
+// Upcoming holidays of the Holidays calendar.
 export function HolidaysUpcoming({ calendar, region }) {
   const [from] = useState(() => startOfDay(new Date()));
   const to = useMemo(() => addDays(from, 366), [from]);
@@ -206,7 +206,7 @@ export function HolidaysUpcoming({ calendar, region }) {
   );
 }
 
-// Регіон зберігається в профілі: API сам міняє свята і назву календаря.
+// The region is saved in the profile: the API switches the holidays and the calendar name itself.
 export function HolidaysRegion({ onChanged }) {
   const { user, updateProfile } = useAuth();
   const [saving, setSaving] = useState(false);

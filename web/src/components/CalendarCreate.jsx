@@ -3,8 +3,8 @@ import CalendarCreateForm from './CalendarCreateForm';
 import { useCalendars } from '../hooks/useCalendars';
 import { useTransitionNavigate } from '../hooks/useTransitionNavigate';
 
-// /calendars/new — окрема сторінка створення календаря.
-// Запит іде на бекенд: POST /api/calendars { name, description, color }.
+// /calendars/new: a separate page for creating a calendar.
+// It sends POST /api/calendars { name, description, color }.
 export default function CalendarCreate() {
   const navigate = useTransitionNavigate();
   const { create } = useCalendars();

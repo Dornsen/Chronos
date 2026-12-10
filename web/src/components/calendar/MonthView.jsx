@@ -112,8 +112,8 @@ export default function MonthView({
                   );
                 }
                 return (
-                  // клік по порожньому місцю клітинки — швидке створення мишею;
-                  // з клавіатури те саме робить кнопка з числом дня
+                  // a click on an empty part of the cell is quick create for the mouse;
+                  // from the keyboard the day number button does the same
                   <div
                     key={key}
                     className={`month__cell ${i > 4 ? 'is-weekend' : ''} ${outside ? 'is-outside' : ''} ${creatingKey === key ? 'is-creating' : ''}`}
@@ -131,7 +131,7 @@ export default function MonthView({
                         {day.getDate()}
                       </button>
                     ) : (
-                      // read-only: номер дня без дії «створити»
+                      // read-only: the day number without the "create" action
                       <span className={`daynum ${isToday ? 'is-today' : ''}`}>{day.getDate()}</span>
                     )}
 
@@ -191,8 +191,8 @@ export default function MonthView({
   );
 }
 
-// Кільце настрою біля номера дня + загнутий куточок, якщо є нотатка.
-// Минулі дні та сьогодні: кнопка відкриває картку настрою; майбутні — лише куточок-посилання.
+// Mood ring next to the day number + a folded corner if the day has a note.
+// Past days and today: the button opens the mood card; future days only get the corner link.
 function MoodCell({
   day, now, entry, hasNote, rings, onOpen,
 }) {

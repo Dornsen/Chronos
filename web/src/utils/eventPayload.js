@@ -1,7 +1,7 @@
 import { toReminderMinutes } from './constants';
 import { toApiDateTime } from './dates';
 
-// Значення форми -> тіло POST /api/events
+// Form values -> body of POST /api/events
 export function buildEventPayload(values) {
   const {
     calendar, category, name, description, allDay, start, end, location, color, reminder,
@@ -12,7 +12,7 @@ export function buildEventPayload(values) {
     category,
     name: name.trim(),
     allDay,
-    // all-day: "YYYY-MM-DD" як є; інакше — ISO зі стрефою
+    // all-day: "YYYY-MM-DD" as is; otherwise ISO with the time zone
     start: allDay ? start : toApiDateTime(start),
   };
 

@@ -49,7 +49,7 @@ export default function MemberRow({
       </td>
 
       <td className="person__color">
-        {/* --member-color — для CSS: background: var(--member-color) */}
+        {/* --member-color is for CSS: background: var(--member-color) */}
         <span
           className="person__swatch"
           style={{ '--member-color': color }}

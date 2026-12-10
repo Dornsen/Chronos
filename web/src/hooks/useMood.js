@@ -7,9 +7,9 @@ import { getNotes } from '../api/notes';
 import { useAuth } from '../context/AuthContext';
 import { moodSettings } from '../lib/mood';
 
-// Записи настрою за період [from, to] (ключі "YYYY-MM-DD", обидва включно)
-// + дні, де є нотатки (для куточків у сітці місяця).
-// enabled = false → нічого не вантажимо.
+// Mood entries for the period [from, to] (keys "YYYY-MM-DD", both included)
+// + days that have notes (for the corners in the month grid).
+// enabled = false → nothing is loaded.
 export function useMoodRange(from, to, { enabled = true, notes = true } = {}) {
   const { token, user } = useAuth();
   const moodOn = moodSettings(user).enabled;

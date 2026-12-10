@@ -84,7 +84,7 @@ export default function CalendarPage() {
   const {
     calendars: calendarList, loading: calendarsLoading, reload: reloadCalendars,
   } = useCalendars({ live: true });
-  // null = ще не завантажено
+  // null = not loaded yet
   const calendars = calendarsLoading && calendarList.length === 0 ? null : calendarList;
   useEffect(() => {
     window.addEventListener('focus', reloadCalendars);
@@ -151,7 +151,7 @@ export default function CalendarPage() {
     [calendars],
   );
 
-  // Read-only календар (viewer / Holidays): кліки по сітці не відкривають створення
+  // Read-only calendar (viewer / Holidays): clicks on the grid do not open create
   const canCreateHere = isAll ? writable.length > 0 : writable.some((c) => c._id === calendarId);
 
   // ---------- mood + notes ----------
@@ -164,7 +164,7 @@ export default function CalendarPage() {
   const closeCheckin = useCallback(() => setCheckin(null), []);
   const todayKey = dateKey(now);
   const [checkinLater, setCheckinLater] = useState(() => readJSON(KEYS.checkinLater, null));
-  // Вечірня картка «how was today?» праворуч від місяця (широкі екрани)
+  // Evening "how was today?" card to the right of the month (wide screens)
   const autoCheckin = view === 'month' && wide && !compact && mood.enabled && mood.checkIn
     && moodRange.loaded && now >= from && now < to
     && !moodRange.entries.has(todayKey)
@@ -255,12 +255,12 @@ export default function CalendarPage() {
   const next = () => go(step(view, date, 1), 'next');
   const today = () => go(new Date());
   const defaultDay = () => (compact && view === 'month' ? pickedDay : sameMonthOrToday(view, date, now));
-  // Клавіша N — швидке створення в попапі (у read-only календарі — повна форма)
+  // The N key: quick create in a popup (in a read-only calendar: the full form)
   const quickEvent = () => {
     if (!canCreateHere) navigate('/events/new');
     else openCreate({ day: defaultDay() });
   };
-  // Кнопка «new event» — повна сторінка створення (як у ТЗ), з датою і календарем
+  // The "new event" button: the full creation page (as the task requires), with the date and calendar
   const newEvent = () => {
     const start = defaultStartFor(defaultDay(), now);
     const params = new URLSearchParams({
@@ -336,7 +336,7 @@ export default function CalendarPage() {
   const unit = VIEWS.includes(view) ? view : 'month';
   const bgWord = view === 'year' ? String(date.getFullYear()) : 'now';
 
-  // Перемикач шарів року: у шапці (як у макеті), на телефоні — окремим рядком
+  // Year layer switch: in the header (as in the mockup), on a phone as a separate row
   const layerSwitch = view === 'year' && mood.enabled && mood.yearMap && (
     <div className="layers" role="group" aria-label="Layer">
       {['events', 'mood'].map((l) => (

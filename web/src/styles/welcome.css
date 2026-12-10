@@ -1,4 +1,4 @@
-/* / для незалогінених */
+/* / for guests */
 .welcome {
   position: relative; isolation: isolate; overflow: hidden;
   min-height: 100vh;
@@ -39,7 +39,7 @@
 .welcome__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-10); }
 .welcome__btn { min-height: 52px; padding: 0 var(--space-8); text-decoration: none; display: inline-flex; align-items: center; }
 
-/* міні-місяць: поточний тиждень різкий, решта розмита */
+/* mini month: the current week is sharp, the rest is blurred */
 .welcome__weeks { grid-area: weeks; align-self: center; margin: 0; font-size: var(--fs-sm); }
 .wweek {
   display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr)); align-items: center;

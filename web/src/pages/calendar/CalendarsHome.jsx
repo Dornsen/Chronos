@@ -32,7 +32,7 @@ function paperWhen(ev) {
 }
 
 function badgeFor(evs, now) {
-  // сьогодні: почалося сьогодні або ще триває
+  // today: started today or still going
   const today = evs
     .filter((e) => sameDay(e.startsAt, now) || (e.startsAt <= now && e.endsAt >= now))
     .length;
@@ -58,7 +58,7 @@ export default function CalendarsHome() {
   const {
     calendars: calendarList, loading: calendarsLoading, error,
   } = useCalendars({ live: true });
-  // null = ще не завантажено
+  // null = not loaded yet
   const calendars = calendarsLoading && calendarList.length === 0 ? null : calendarList;
   const [themeId, setThemeId] = useState(getAppTheme);
   const [focus, setFocus] = useState(() => readJSON(KEYS.lastCalendar, ALL_ID));
@@ -67,7 +67,7 @@ export default function CalendarsHome() {
 
   useLayoutEffect(() => applyAppTheme(themeId), [themeId]);
 
-  // межі змінюються лише з новим місяцем, а не щохвилини разом із now
+  // the bounds change only with a new month, not every minute with now
   const monthKey = `${now.getFullYear()}-${now.getMonth()}`;
   const from = useMemo(() => startOfMonth(now), [monthKey]);
   const to = useMemo(() => addMonths(from, 3), [from]);
@@ -128,7 +128,7 @@ export default function CalendarsHome() {
     setCreate({ start: defaultStartFor(now, now), anchor });
   }
 
-  // Кнопка — повна сторінка створення (як у ТЗ); клавіша N — швидкий попап
+  // The button opens the full creation page (as the task requires); the N key opens the quick popup
   function newEvent() {
     const start = defaultStartFor(now, now);
     const params = new URLSearchParams({
@@ -215,7 +215,7 @@ export default function CalendarsHome() {
                       <span className="folder__count">{f.count}</span>
                       <span className="folder__colors">
                         {f.colors.slice(0, 8).map((c, i) => (
-                          // кольори можуть повторюватися; список статичний
+                          // colors can repeat; the list is static
                           <span key={i} style={{ background: c }} />
                         ))}
                       </span>

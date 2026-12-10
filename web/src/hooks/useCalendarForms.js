@@ -2,7 +2,7 @@ import { DEFAULT_CALENDAR_COLOR } from '../utils/constants';
 import { validateCalendar } from '../utils/formValidation';
 import { useForm } from './useForm';
 
-// Створення нового календаря
+// Creating a new calendar
 export function useCalendarCreateForm(onCreate) {
   return useForm({
     initialValues: {
@@ -20,8 +20,8 @@ export function useCalendarCreateForm(onCreate) {
   });
 }
 
-// Загальні налаштування (name / description / color): змінює лише owner.
-// У календаря свят можна міняти тільки колір.
+// Shared settings (name / description / color): only the owner changes them.
+// The holidays calendar can only change its color.
 export function useCalendarGeneralForm(calendar, onUpdate) {
   const canEdit = calendar.role === 'owner';
   const nameLocked = calendar.isHolidays;

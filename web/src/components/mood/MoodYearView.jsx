@@ -11,7 +11,7 @@ const DAY_HEAD = Array.from({ length: 31 }, (_, i) => (i === 0 || (i + 1) % 5 ==
 const pad = (n) => String(n).padStart(2, '0');
 const signed = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
 
-// Карта настрою за рік: 12 рядків × 31 день, праворуч статистика місяця у фокусі.
+// Mood map of the year: 12 rows × 31 days, stats of the focused month on the right.
 export default function MoodYearView({
   year, now, compact, calendarsById, onOpenMonth,
 }) {
@@ -57,7 +57,7 @@ export default function MoodYearView({
   const months = useMemo(() => MONTHS.map((name, m) => {
     const dim = daysInMonth(year, m);
     const days = DAY_HEAD.map((_, i) => {
-      const n = i + 1; // число місяця — стабільний key у рядку
+      const n = i + 1; // day of the month is a stable key within the row
       if (i >= dim) return { n, kind: 'none' };
       const key = `${year}-${pad(m + 1)}-${pad(n)}`;
       const level = entries?.get(key);

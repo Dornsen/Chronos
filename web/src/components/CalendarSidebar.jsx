@@ -33,7 +33,7 @@ export default function CalendarSidebar({
               to={`/calendars/${calendar._id}`}
               aria-current={calendar._id === activeId ? 'page' : undefined}
             >
-              {/* --calendar-color — для CSS: background: var(--calendar-color) */}
+              {/* --calendar-color is for CSS: background: var(--calendar-color) */}
               <span
                 className="calendar-sidebar__color"
                 style={{ '--calendar-color': calendar.color }}
