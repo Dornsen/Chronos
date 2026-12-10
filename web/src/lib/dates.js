@@ -3,11 +3,11 @@
 export const MINUTES_IN_DAY = 24 * 60;
 
 export const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
-export const DOW_SHORT = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-export const DOW_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export const DOW_SHORT = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+export const DOW_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function startOfDay(date) {
   const d = new Date(date);
@@ -73,7 +73,7 @@ export function sameDay(a, b) {
     && a.getDate() === b.getDate();
 }
 
-const pad = (n) => String(n).padStart(2, "0");
+const pad = (n) => String(n).padStart(2, '0');
 
 // "2026-11-27" in local time
 export function dateKey(date) {
@@ -82,7 +82,7 @@ export function dateKey(date) {
 
 // "2026-11-27" -> local midnight. Returns null for anything invalid.
 export function parseDateKey(key) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || "");
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || '');
   if (!m) return null;
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   return Number.isNaN(d.getTime()) ? null : d;
@@ -95,7 +95,7 @@ export function timeKey(date) {
 
 // Local date + "HH:mm" -> Date
 export function withTime(date, time) {
-  const [h, m] = (time || "00:00").split(":").map(Number);
+  const [h, m] = (time || '00:00').split(':').map(Number);
   const d = new Date(date);
   d.setHours(h || 0, m || 0, 0, 0);
   return d;
@@ -104,7 +104,7 @@ export function withTime(date, time) {
 // ISO 8601 with the local offset, as the API wants: 2026-12-05T10:00:00+02:00
 export function toOffsetISO(date) {
   const offset = -date.getTimezoneOffset();
-  const sign = offset >= 0 ? "+" : "-";
+  const sign = offset >= 0 ? '+' : '-';
   const abs = Math.abs(offset);
   return `${dateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
     + `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
@@ -122,7 +122,7 @@ export function defaultStartFor(day, now = new Date()) {
     d.setHours(Math.min(d.getHours() + 1, 23));
     return d;
   }
-  return withTime(day, "09:00");
+  return withTime(day, '09:00');
 }
 
 // "nov 16 – 22, 2026" / "nov 30 – dec 6, 2026" / "dec 28, 2026 – jan 3, 2027"

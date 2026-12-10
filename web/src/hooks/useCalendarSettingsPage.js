@@ -1,9 +1,9 @@
-import { useParams } from "react-router-dom";
+import { useParams } from 'react-router-dom';
 
-import { useAuth } from "../context/AuthContext";
-import { useCalendar } from "./useCalendar";
-import { useCalendars } from "./useCalendars";
-import { useTransitionNavigate } from "./useTransitionNavigate";
+import { useAuth } from '../context/AuthContext';
+import { useCalendar } from './useCalendar';
+import { useCalendars } from './useCalendars';
+import { useTransitionNavigate } from './useTransitionNavigate';
 
 // Все, що потрібно сторінці налаштувань: список календарів (сайдбар),
 // вибраний календар і дії над ним.
@@ -12,7 +12,7 @@ export function useCalendarSettingsPage() {
   const { user } = useAuth();
   const navigate = useTransitionNavigate();
 
-  const list = useCalendars();
+  const list = useCalendars({ live: true });
   const current = useCalendar(id, { onChanged: list.reload });
 
   // Створили календар — одразу відкриваємо його налаштування

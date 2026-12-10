@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getEvents } from "../api/events";
-import { useAuth } from "../context/AuthContext";
-import { addDays, toOffsetISO } from "../lib/dates";
-import { normalizeEvent } from "../lib/events";
+import {
+  useCallback, useEffect, useMemo, useRef, useState,
+} from 'react';
+import { getEvents } from '../api/events';
+import { useAuth } from '../context/AuthContext';
+import { useLive } from './useLive';
+import { addDays, toOffsetISO } from '../lib/dates';
+import { normalizeEvent } from '../lib/events';
 
 const REFRESH_MS = 30000;
 
@@ -20,19 +23,20 @@ export function useEvents(from, to, calendarIds, { includeInvited = false } = {}
 
   const fromMs = from.getTime();
   const toMs = to.getTime();
-  const idsKey = calendarIds ? calendarIds.join(",") : null;
+  const idsKey = calendarIds ? calendarIds.join(',') : null;
 
   const reload = useCallback(async () => {
     if (idsKey === null) return;
-    const id = ++requestId.current;
+    requestId.current += 1;
+    const id = requestId.current;
     try {
       // ±1 day: all-day dates are floating; views filter by day.
       const list = idsKey || includeInvited
         ? (await getEvents(token, {
-            from: toOffsetISO(addDays(new Date(fromMs), -1)),
-            to: toOffsetISO(addDays(new Date(toMs), 1)),
-            calendars: includeInvited ? undefined : idsKey,
-          })).events
+          from: toOffsetISO(addDays(new Date(fromMs), -1)),
+          to: toOffsetISO(addDays(new Date(toMs), 1)),
+          calendars: includeInvited ? undefined : idsKey,
+        })).events
         : [];
       if (id !== requestId.current) return;
       setEvents(list);
@@ -48,16 +52,21 @@ export function useEvents(from, to, calendarIds, { includeInvited = false } = {}
   useEffect(() => {
     reload();
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") reload();
+      if (document.visibilityState === 'visible') reload();
     }, REFRESH_MS);
-    window.addEventListener("focus", reload);
+    window.addEventListener('focus', reload);
     return () => {
       clearInterval(timer);
-      window.removeEventListener("focus", reload);
+      window.removeEventListener('focus', reload);
     };
   }, [reload]);
 
+  // Зміни інших користувачів — одразу, без оновлення сторінки
+  useLive(reload, idsKey !== null);
+
   const normalized = useMemo(() => events.map(normalizeEvent), [events]);
 
-  return { events: normalized, error, loaded, reload };
+  return {
+    events: normalized, error, loaded, reload,
+  };
 }

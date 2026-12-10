@@ -1,38 +1,38 @@
-import { useId, useState } from "react";
+import { useId, useState } from 'react';
 
-import "../styles/event-invitees.css";
-import { EMAIL_REGEX, INVITE_STATUS_LABELS } from "../utils/constants";
+import '../styles/event-invitees.css';
+import { EMAIL_REGEX, INVITE_STATUS_LABELS } from '../utils/constants';
 
 export default function EventInvitees({
   invitees,
   onAdd,
   onRevoke,
-  error = "",
+  error = '',
   disabled = false,
 }) {
   const uid = useId();
-  const [email, setEmail] = useState("");
-  const [fieldError, setFieldError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [busyEmail, setBusyEmail] = useState(null); 
+  const [email, setEmail] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyEmail, setBusyEmail] = useState(null);
 
   async function add() {
     const value = email.trim();
-    setNotice("");
+    setNotice('');
 
     if (!EMAIL_REGEX.test(value)) {
-      setFieldError("Enter a valid email");
+      setFieldError('Enter a valid email');
       return;
     }
 
-    setFieldError("");
-    setBusyEmail("");
+    setFieldError('');
+    setBusyEmail('');
 
     try {
       const result = await onAdd(value);
-      setEmail("");
+      setEmail('');
       if (result?.emailSent === false) {
-        setNotice("Invited, but the email could not be sent.");
+        setNotice('Invited, but the email could not be sent.');
       }
     } catch (err) {
       setFieldError(err.details?.email || err.message);
@@ -42,7 +42,7 @@ export default function EventInvitees({
   }
 
   async function revoke(value) {
-    setNotice("");
+    setNotice('');
     setBusyEmail(value);
 
     try {
@@ -53,7 +53,7 @@ export default function EventInvitees({
   }
 
   function handleKeyDown(e) {
-    if (e.key !== "Enter") return;
+    if (e.key !== 'Enter') return;
     e.preventDefault();
     add();
   }
@@ -91,7 +91,7 @@ export default function EventInvitees({
           onClick={add}
           disabled={disabled || busy}
         >
-          {busyEmail === "" ? "Adding…" : "Add"}
+          {busyEmail === '' ? 'Adding…' : 'Add'}
         </button>
       </div>
 
@@ -127,10 +127,10 @@ export default function EventInvitees({
                 onClick={() => revoke(invitee.email)}
                 disabled={disabled || busy}
                 aria-label={`${
-                  invitee.status === "draft" ? "Remove" : "Revoke invitation for"
+                  invitee.status === 'draft' ? 'Remove' : 'Revoke invitation for'
                 } ${invitee.email}`}
               >
-                {invitee.status === "draft" ? "Remove" : "Revoke"}
+                {invitee.status === 'draft' ? 'Remove' : 'Revoke'}
               </button>
             </li>
           ))}

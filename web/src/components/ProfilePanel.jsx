@@ -1,41 +1,46 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
+import { Link } from 'react-router-dom';
 
-import "../styles/profile-panel.css";
-import ProfileInvitations from "./ProfileInvitations";
-import { THEMES } from "../utils/themes";
-import { getInitials } from "../utils/calendars";
+import '../styles/profile-panel.css';
+import ProfileInvitations from './ProfileInvitations';
+import { THEMES } from '../utils/themes';
+import { getInitials } from '../utils/calendars';
 
 const LINKS = [
-  { label: "My calendars", to: "/calendars" },
-  { label: "Settings", to: "/settings" },
-  { label: "Keyboard shortcuts", to: "/shortcuts" },
+  { label: 'My calendars', to: '/calendars' },
+  { label: 'Settings', to: '/settings' },
+  { label: 'Mood', to: '/settings/mood' },
+  { label: 'Keyboard shortcuts', to: '/shortcuts' },
 ];
 
 const TOGGLES = [
   {
-    key: "followSystem",
-    title: "Follow system light / dark",
-    hint: "Light mode uses Paper & Cobalt",
+    key: 'followSystem',
+    title: 'Follow system light / dark',
+    hint: 'Light mode uses Paper & Cobalt',
   },
   {
-    key: "ownTheme",
-    title: "Calendars use their own theme",
-    hint: "Opening Study repaints the app",
+    key: 'ownTheme',
+    title: 'Calendars use their own theme',
+    hint: 'Opening Study repaints the app',
   },
   {
-    key: "blurWeeks",
-    title: "Blur weeks out of focus",
-    hint: "Only big numbers blur, never text",
+    key: 'blurWeeks',
+    title: 'Blur weeks out of focus',
+    hint: 'Only big numbers blur, never text',
   },
   {
-    key: "reduceMotion",
-    title: "Reduce motion",
-    hint: "Also follows your OS setting",
+    key: 'reduceMotion',
+    title: 'Reduce motion',
+    hint: 'Also follows your OS setting',
   },
 ];
 
-export default function ProfilePanel({ user, appearance, onClose, onLogout, themeTitle = "App theme" }) {
+export default function ProfilePanel({
+  user, appearance, onClose, onLogout, themeTitle = 'App theme',
+}) {
   const { settings, activeTheme, update } = appearance;
 
   // Unmount after the exit animation.
@@ -50,18 +55,19 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout, them
 
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key === "Escape") requestClose();
+      if (e.key === 'Escape') requestClose();
     }
-    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
 
     return () => {
-      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
   }, [requestClose]);
 
   return (
-    <div className={`profile-panel${closing ? " is-closing" : ""}`}>
-      <div className="profile-panel__backdrop" onClick={requestClose} />
+    <div className={`profile-panel${closing ? ' is-closing' : ''}`}>
+      {/* клік по затемненню — для миші; з клавіатури закривають Esc і кнопка × */}
+      <div className="profile-panel__backdrop" role="presentation" onClick={requestClose} />
 
       <aside
         className="profile-panel__drawer"
@@ -71,7 +77,7 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout, them
       >
         <header className="profile-panel__header">
           <span className="profile-panel__avatar" aria-hidden="true">
-            {user ? getInitials(user.name) : ""}
+            {user ? getInitials(user.name) : ''}
           </span>
 
           <div className="profile-panel__identity">
@@ -84,6 +90,7 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout, them
             type="button"
             aria-label="Close"
             onClick={requestClose}
+            // фокус переходить у відкриту панель (діалог)
             autoFocus
           >
             ×
@@ -119,10 +126,10 @@ export default function ProfilePanel({ user, appearance, onClose, onLogout, them
                 aria-pressed={theme.id === activeTheme}
                 onClick={() => update({ theme: theme.id, followSystem: false })}
                 style={{
-                  "--card-bg": theme.card,
-                  "--card-box": theme.box,
-                  "--card-box-text": theme.boxText,
-                  "--card-line": theme.line,
+                  '--card-bg': theme.card,
+                  '--card-box': theme.box,
+                  '--card-box-text': theme.boxText,
+                  '--card-line': theme.line,
                 }}
               >
                 <span className="theme-card__preview" aria-hidden="true">

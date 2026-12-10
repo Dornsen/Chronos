@@ -1,8 +1,9 @@
-import { useCalendarCreateForm } from "../hooks/useCalendarForms";
+import { useCalendarCreateForm } from '../hooks/useCalendarForms';
 
 export default function CalendarCreateForm({ onCreate }) {
-  const { values, handleChange, handleSubmit, error, fieldErrors, submitting } =
-    useCalendarCreateForm(onCreate);
+  const {
+    values, handleChange, handleSubmit, error, fieldErrors, submitting,
+  } = useCalendarCreateForm(onCreate);
 
   return (
     <form className="calendar-form" onSubmit={handleSubmit} noValidate>
@@ -66,7 +67,7 @@ export default function CalendarCreateForm({ onCreate }) {
       </div>
 
       <button className="button" type="submit" disabled={submitting}>
-        {submitting ? "Creating…" : "Create calendar"}
+        {submitting ? 'Creating…' : 'Create calendar'}
       </button>
     </form>
   );

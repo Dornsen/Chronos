@@ -1,14 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import { searchEvents } from "../api/events";
-import { useAuth } from "../context/AuthContext";
-import { buildSearchParams } from "../utils/eventPayload";
-import { useCalendars } from "./useCalendars";
-import { useTransitionNavigate } from "./useTransitionNavigate";
+import { searchEvents } from '../api/events';
+import { useAuth } from '../context/AuthContext';
+import { buildSearchParams } from '../utils/eventPayload';
+import { useCalendars } from './useCalendars';
+import { useTransitionNavigate } from './useTransitionNavigate';
 
 const DEBOUNCE_MS = 250;
 
-const TEXT_FIELDS = ["INPUT", "TEXTAREA", "SELECT"];
+const TEXT_FIELDS = ['INPUT', 'TEXTAREA', 'SELECT'];
 
 export function useEventSearch() {
   const { token } = useAuth();
@@ -16,13 +16,13 @@ export function useEventSearch() {
   const { calendars } = useCalendars();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("");
-  const [calendar, setCalendar] = useState(""); 
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const [calendar, setCalendar] = useState('');
   const [results, setResults] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const trimmed = query.trim();
 
@@ -32,16 +32,15 @@ export function useEventSearch() {
 
   function closeSearch() {
     setIsOpen(false);
-    setQuery("");
-    setCategory("");
-    setCalendar("");
+    setQuery('');
+    setCategory('');
+    setCalendar('');
   }
-
 
   useEffect(() => {
     if (!trimmed) {
       setResults([]);
-      setError("");
+      setError('');
       setLoading(false);
       return undefined;
     }
@@ -57,13 +56,13 @@ export function useEventSearch() {
             q: trimmed,
             categories: category ? [category] : [],
             calendars: calendar ? [calendar] : [],
-          })
+          }),
         );
 
         if (cancelled) return;
         setResults(data.events);
         setActiveIndex(0);
-        setError("");
+        setError('');
       } catch (err) {
         if (cancelled) return;
         setResults([]);
@@ -79,31 +78,29 @@ export function useEventSearch() {
     };
   }, [token, trimmed, category, calendar]);
 
-
   useEffect(() => {
     function onKeyDown(e) {
-      if (e.key === "Escape" && isOpen) {
+      if (e.key === 'Escape' && isOpen) {
         closeSearch();
         return;
       }
 
-      const typing =
-        TEXT_FIELDS.includes(e.target.tagName) || e.target.isContentEditable;
+      const typing = TEXT_FIELDS.includes(e.target.tagName) || e.target.isContentEditable;
 
-      if (e.key === "/" && !isOpen && !typing) {
+      if (e.key === '/' && !isOpen && !typing) {
         e.preventDefault();
         setIsOpen(true);
       }
     }
 
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
   const activeEvent = results[activeIndex] ?? null;
 
   function calendarName(calendarId) {
-    return calendars.find((c) => c._id === calendarId)?.name ?? "";
+    return calendars.find((c) => c._id === calendarId)?.name ?? '';
   }
 
   function open(event) {
@@ -116,15 +113,14 @@ export function useEventSearch() {
     closeSearch();
   }
 
-
   function handleKeyDown(e) {
-    if (e.key === "ArrowDown") {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActiveIndex((i) => Math.min(i + 1, results.length - 1));
-    } else if (e.key === "ArrowUp") {
+    } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter" && activeEvent && e.target.tagName === "INPUT") {
+    } else if (e.key === 'Enter' && activeEvent && e.target.tagName === 'INPUT') {
       e.preventDefault();
       open(activeEvent);
     }
@@ -147,7 +143,7 @@ export function useEventSearch() {
     activeEvent,
     loading,
     error,
-    hasQuery: trimmed !== "",
+    hasQuery: trimmed !== '',
     calendarName,
     open,
     edit,

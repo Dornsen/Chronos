@@ -11,6 +11,8 @@ import eventRoutes from './routes/events.js';
 import moodRoutes from './routes/mood.js';
 import noteRoutes from './routes/notes.js';
 import userRoutes from './routes/users.js';
+import liveRoutes from './routes/live.js';
+import { broadcast } from './services/liveService.js';
 
 const PING_TIMEOUT_MS = 2000;
 
@@ -43,6 +45,18 @@ export function createApp() {
     res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'error', db: dbUp ? 'up' : 'down' });
   });
 
+  // After a successful change to calendars or events, open tabs reload (see liveService).
+  app.use(['/api/calendars', '/api/events'], (req, res, next) => {
+    if (req.method !== 'GET') {
+      const scope = req.baseUrl.endsWith('events') ? 'events' : 'calendars';
+      res.on('finish', () => {
+        if (res.statusCode < 400) broadcast(scope);
+      });
+    }
+    next();
+  });
+
+  app.use('/api/live', liveRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/calendars', calendarRoutes);
   app.use('/api/events', eventRoutes);

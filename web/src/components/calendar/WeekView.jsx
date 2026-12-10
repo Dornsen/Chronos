@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect, useMemo, useRef, useState,
+} from 'react';
 import {
   addDays, addMinutes, dateKey, DOW_LONG, DOW_SHORT, formatDayLong, MONTHS, minutesOfDay,
   sameDay, startOfWeek, timeKey,
-} from "../../lib/dates";
+} from '../../lib/dates';
 import {
   ariaLabel, dayItems, eventColor, layoutAllDay, layoutDay, textOn, timeLabel,
-} from "../../lib/events";
-import EventMark from "../EventMark";
+} from '../../lib/events';
+import EventMark from '../EventMark';
 
 export const HOUR_H = 42; // px, = --hour-h
 const MIN_MINUTES = 36; // min block height
@@ -24,12 +26,17 @@ export default function WeekView({
   const focusDay = hoverDay ?? todayIndex;
   const scrollRef = useRef(null);
 
-  const allDayBars = useMemo(() => layoutAllDay(events, weekStart), [events, weekStart.getTime()]);
+  // перераховуємо лише при зміні подій або тижня (дата як число — стабільна залежність)
+  const weekTime = weekStart.getTime();
+  const allDayBars = useMemo(() => layoutAllDay(events, new Date(weekTime)), [events, weekTime]);
   const lanes = allDayBars.reduce((m, b) => Math.max(m, b.lane + 1), 0);
 
   const columns = useMemo(
-    () => days.map((day) => layoutDay(dayItems(events, day, MIN_MINUTES))),
-    [events, weekStart.getTime()],
+    () => Array.from({ length: 7 }, (_, i) => {
+      const day = addDays(new Date(weekTime), i);
+      return layoutDay(dayItems(events, day, MIN_MINUTES));
+    }),
+    [events, weekTime],
   );
 
   // Scroll to the current hour if today is in this week, else to the morning.
@@ -39,18 +46,20 @@ export default function WeekView({
     if (!el) return;
     const hour = todayIndex >= 0 ? Math.max(0, now.getHours() - 2) : 7;
     el.scrollTop = hour * HOUR_H;
-    // on week change only
+    // лише при зміні тижня: щохвилинне оновлення now не має смикати прокрутку
   }, [weekKey]);
 
   function createFromColumn(e, day) {
     if (e.target !== e.currentTarget) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const minutes = Math.floor(((e.clientY - rect.top) / HOUR_H) * 60 / SNAP) * SNAP;
+    const minutes = Math.floor((((e.clientY - rect.top) / HOUR_H) * 60) / SNAP) * SNAP;
     const start = addMinutes(day, Math.min(minutes, 24 * 60 - SNAP));
-    onCreate({
+    onCreate?.({
       start,
       end: addMinutes(start, 60),
-      anchor: { left: rect.left, right: rect.right, top: e.clientY - 20, bottom: e.clientY },
+      anchor: {
+        left: rect.left, right: rect.right, top: e.clientY - 20, bottom: e.clientY,
+      },
     });
   }
 
@@ -65,36 +74,48 @@ export default function WeekView({
           return (
             <div
               key={dateKey(d)}
-              className={`week__day ${i === todayIndex ? "is-today" : ""} ${i === focusDay ? "is-focus" : ""}`}
-              style={{ "--dist": dist }}
+              className={`week__day ${i === todayIndex ? 'is-today' : ''} ${i === focusDay ? 'is-focus' : ''}`}
+              style={{ '--dist': dist }}
               onMouseEnter={() => setHoverDay(i)}
             >
               <span className="week__num" aria-hidden="true">{d.getDate()}</span>
               <span className="week__dow" aria-hidden="true">{DOW_SHORT[i]}</span>
-              <span className="sr-only">{formatDayLong(d)}{i === todayIndex ? ", today" : ""}</span>
+              <span className="sr-only">
+                {formatDayLong(d)}
+                {i === todayIndex ? ', today' : ''}
+              </span>
             </div>
           );
         })}
       </div>
 
-      <div className="week__allday" style={{ "--lanes": Math.max(1, lanes) }}>
+      <div className="week__allday" style={{ '--lanes': Math.max(1, lanes) }}>
         <div className="week__allday-label">all day</div>
         {days.map((d, i) => (
+          // клік по порожньому місцю — швидке створення мишею;
+          // з клавіатури подію створюють кнопкою «new event» або клавішею n
           <div
             key={dateKey(d)}
             className="week__allday-cell"
             style={{ gridColumn: i + 2 }}
-            onClick={(e) => onCreate({ start: d, allDay: true, anchor: e.currentTarget.getBoundingClientRect() })}
+            onClick={(e) => {
+              const anchor = e.currentTarget.getBoundingClientRect();
+              onCreate?.({ start: d, allDay: true, anchor });
+            }}
           />
         ))}
-        {allDayBars.map(({ ev, startCol, endCol, lane }) => {
+        {allDayBars.map(({
+          ev, startCol, endCol, lane,
+        }) => {
           const bg = eventColor(ev);
           return (
             <button
               key={ev._id}
               type="button"
-              className={`wbar ${selectedId === ev._id ? "is-selected" : ""}`}
-              style={{ gridColumn: `${startCol + 2} / ${endCol + 3}`, gridRow: lane + 1, background: bg, color: textOn(bg) }}
+              className={`wbar ${selectedId === ev._id ? 'is-selected' : ''}`}
+              style={{
+                gridColumn: `${startCol + 2} / ${endCol + 3}`, gridRow: lane + 1, background: bg, color: textOn(bg),
+              }}
               aria-label={ariaLabel(ev, calendarsById[ev.calendar]?.name)}
               onClick={(e) => onSelect(ev, e.currentTarget.getBoundingClientRect())}
             >
@@ -110,7 +131,8 @@ export default function WeekView({
           <div className="week__hours" aria-hidden="true">
             {Array.from({ length: 23 }, (_, h) => (
               <div key={h} className="week__hour" style={{ top: (h + 1) * HOUR_H }}>
-                {String(h + 1).padStart(2, "0")}:00
+                {String(h + 1).padStart(2, '0')}
+                :00
               </div>
             ))}
             {todayIndex >= 0 && (
@@ -119,9 +141,10 @@ export default function WeekView({
           </div>
 
           {days.map((day, i) => (
+            // як вище: створення кліком — для миші, з клавіатури є n
             <div
               key={dateKey(day)}
-              className={`week__col ${i === focusDay ? "is-focus" : ""} ${i > 4 ? "is-weekend" : ""}`}
+              className={`week__col ${i === focusDay ? 'is-focus' : ''} ${i > 4 ? 'is-weekend' : ''}`}
               onMouseEnter={() => setHoverDay(i)}
               onClick={(e) => createFromColumn(e, day)}
               role="group"
@@ -140,8 +163,10 @@ export default function WeekView({
                 </div>
               )}
 
-              {columns[i].map(({ ev, top, bottom, col, cols, span, realBottom }) => {
-                const block = ev.category === "arrangement" && realBottom > top;
+              {columns[i].map(({
+                ev, top, bottom, col, cols, span, realBottom,
+              }) => {
+                const block = ev.category === 'arrangement' && realBottom > top;
                 const height = ((bottom - top) / 60) * HOUR_H - 2;
                 const bg = eventColor(ev);
                 const style = {
@@ -149,20 +174,20 @@ export default function WeekView({
                   height,
                   left: `calc(${(col / cols) * 100}% + 2px)`,
                   width: `calc(${(span / cols) * 100}% - 4px)`,
-                  ...(block ? { background: bg, color: textOn(bg) } : { "--ev": bg }),
+                  ...(block ? { background: bg, color: textOn(bg) } : { '--ev': bg }),
                 };
                 return (
                   <button
                     key={ev._id}
                     type="button"
-                    className={`wev ${block ? "wev--block" : "wev--point"} ${selectedId === ev._id ? "is-selected" : ""} ${ev.category === "task" && ev.done ? "is-done" : ""}`}
+                    className={`wev ${block ? 'wev--block' : 'wev--point'} ${selectedId === ev._id ? 'is-selected' : ''} ${ev.category === 'task' && ev.done ? 'is-done' : ''}`}
                     style={style}
                     aria-label={ariaLabel(ev, calendarsById[ev.calendar]?.name)}
                     title={`${ev.name} · ${timeLabel(ev)}`}
                     onClick={(e) => onSelect(ev, e.currentTarget.getBoundingClientRect())}
                   >
                     <span className="wev__line">
-                      <EventMark category={ev.category} color={block ? "currentColor" : bg} />
+                      <EventMark category={ev.category} color={block ? 'currentColor' : bg} />
                       <span className="wev__name">{ev.name}</span>
                     </span>
                     {block && height >= 40 && <span className="wev__time">{timeLabel(ev)}</span>}

@@ -1,6 +1,6 @@
-import "../styles/calendar-sharing.css";
-import InviteForm from "./InviteForm";
-import MemberRow from "./MemberRow";
+import '../styles/calendar-sharing.css';
+import InviteForm from './InviteForm';
+import MemberRow from './MemberRow';
 
 export default function CalendarSharing({
   calendar,
@@ -14,7 +14,7 @@ export default function CalendarSharing({
 }) {
   if (calendar.isMain || calendar.isHolidays) return null;
 
-  const isOwner = calendar.role === "owner";
+  const isOwner = calendar.role === 'owner';
   const canInvite = isOwner;
   const canLeave = !isOwner;
 

@@ -26,12 +26,12 @@ const LATE_LIMIT_MS = 5 * 60_000;
 // Per check. The rest waits for the next minute.
 const BATCH_SIZE = 100;
 
-// Email addresses that get the reminder of this event, without duplicates.
+// Users that get the reminder of this event, one per email: { email, timezone }.
 async function recipientsOf(event, calendar) {
   const accepted = event.invitees.filter((i) => i.user && i.status === 'accepted');
   const ids = new Set([...calendar.members, ...accepted].map((m) => String(m.user)));
-  const users = await User.find({ _id: { $in: [...ids] } }, 'email');
-  return [...new Set(users.map((u) => u.email))];
+  const users = await User.find({ _id: { $in: [...ids] } }, 'email timezone');
+  return [...new Map(users.map((u) => [u.email, u])).values()];
 }
 
 /**
@@ -50,9 +50,10 @@ async function remindOne(event, now) {
   const calendar = await Calendar.findById(event.calendar);
   if (!calendar) return false; // deleted meanwhile
 
-  const emails = await recipientsOf(event, calendar);
-  await Promise.all(emails.map((to) => sendMail(reminderEmail({
-    to, event, calendar, now,
+  const recipients = await recipientsOf(event, calendar);
+  // Time in each recipient's own zone (UTC if the browser never sent one).
+  await Promise.all(recipients.map((u) => sendMail(reminderEmail({
+    to: u.email, event, calendar, now, timeZone: u.timezone,
   }))));
   return true;
 }

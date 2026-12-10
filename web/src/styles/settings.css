@@ -15,6 +15,8 @@
   align-items: start;
 }
 .settings__form > :is(.settings__subtitle, .settings__error, .settings__avatar, .field:has(#profile-avatar), .settings__saved) { grid-column: 1 / -1; }
+.settings__form + .settings__form { margin-top: var(--space-10); }
+.settings__error { margin: 0; font-size: var(--fs-sm); color: var(--c-danger); }
 .settings__subtitle {
   margin: 0; padding-bottom: var(--space-3); border-bottom: 1px solid var(--c-line);
   font-size: var(--fs-xs); font-weight: 400; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
@@ -29,6 +31,11 @@
   background: var(--c-accent); color: var(--c-on-accent);
   font-family: var(--font-display); font-size: 32px; letter-spacing: -0.02em;
 }
+
+/* delete: password and button on one line, button bottom-aligned with the input */
+.settings__form--danger { align-items: end; }
+.settings__form--danger > .settings__subtitle { color: var(--c-danger); border-bottom-color: color-mix(in srgb, var(--c-danger) 40%, transparent); }
+.settings__form--danger > .button { margin-top: 0; }
 
 .field__note-text { font-size: var(--fs-xs); line-height: 1.5; color: var(--c-mute); }
 #profile-region { text-transform: uppercase; }

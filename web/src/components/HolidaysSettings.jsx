@@ -1,25 +1,27 @@
-import { useId, useMemo, useRef, useState } from "react";
+import {
+  useId, useMemo, useRef, useState,
+} from 'react';
 
-import "../styles/holidays.css";
-import { useAuth } from "../context/AuthContext";
-import { useEvents } from "../hooks/useEvents";
-import { addDays, startOfDay } from "../lib/dates";
+import '../styles/holidays.css';
+import { useAuth } from '../context/AuthContext';
+import { useEvents } from '../hooks/useEvents';
+import { addDays, startOfDay } from '../lib/dates';
 
 // Країни, для яких Nager.Date віддає свята. Перші — найчастіші для нас.
-const PINNED = ["GE", "UA", "PL", "DE", "GB", "US", "FR"];
+const PINNED = ['GE', 'UA', 'PL', 'DE', 'GB', 'US', 'FR'];
 const OTHERS = [
-  "AD", "AL", "AM", "AR", "AT", "AU", "AX", "BA", "BB", "BE", "BG", "BJ", "BO",
-  "BR", "BS", "BW", "BY", "BZ", "CA", "CH", "CL", "CN", "CO", "CR", "CU", "CY",
-  "CZ", "DK", "DO", "EC", "EE", "EG", "ES", "FI", "FO", "GA", "GD", "GG", "GI",
-  "GL", "GM", "GR", "GT", "GY", "HK", "HN", "HR", "HT", "HU", "ID", "IE", "IM",
-  "IS", "IT", "JE", "JM", "JP", "KR", "KZ", "LI", "LS", "LT", "LU", "LV", "MA",
-  "MC", "MD", "ME", "MG", "MK", "MN", "MS", "MT", "MX", "MZ", "NA", "NE", "NG",
-  "NI", "NL", "NO", "NZ", "PA", "PE", "PG", "PH", "PR", "PT", "PY", "RO", "RS",
-  "SE", "SG", "SI", "SJ", "SK", "SM", "SR", "SV", "TN", "TR", "UY", "VA", "VE",
-  "VN", "ZA", "ZW",
+  'AD', 'AL', 'AM', 'AR', 'AT', 'AU', 'AX', 'BA', 'BB', 'BE', 'BG', 'BJ', 'BO',
+  'BR', 'BS', 'BW', 'BY', 'BZ', 'CA', 'CH', 'CL', 'CN', 'CO', 'CR', 'CU', 'CY',
+  'CZ', 'DK', 'DO', 'EC', 'EE', 'EG', 'ES', 'FI', 'FO', 'GA', 'GD', 'GG', 'GI',
+  'GL', 'GM', 'GR', 'GT', 'GY', 'HK', 'HN', 'HR', 'HT', 'HU', 'ID', 'IE', 'IM',
+  'IS', 'IT', 'JE', 'JM', 'JP', 'KR', 'KZ', 'LI', 'LS', 'LT', 'LU', 'LV', 'MA',
+  'MC', 'MD', 'ME', 'MG', 'MK', 'MN', 'MS', 'MT', 'MX', 'MZ', 'NA', 'NE', 'NG',
+  'NI', 'NL', 'NO', 'NZ', 'PA', 'PE', 'PG', 'PH', 'PR', 'PT', 'PY', 'RO', 'RS',
+  'SE', 'SG', 'SI', 'SJ', 'SK', 'SM', 'SR', 'SV', 'TN', 'TR', 'UY', 'VA', 'VE',
+  'VN', 'ZA', 'ZW',
 ];
 
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const countryName = (code) => {
   try {
     return regionNames.of(code) || code;
@@ -34,12 +36,12 @@ const COUNTRIES = [
     .sort((a, b) => a.name.localeCompare(b.name)),
 ];
 
-const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
 function RegionPicker({ value, onChange, disabled }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const buttonRef = useRef(null);
   const listRef = useRef(null);
@@ -53,7 +55,7 @@ function RegionPicker({ value, onChange, disabled }) {
   }, [query]);
 
   function show() {
-    setQuery("");
+    setQuery('');
     setActive(Math.max(0, COUNTRIES.findIndex((c) => c.code === value)));
     setOpen(true);
   }
@@ -69,20 +71,20 @@ function RegionPicker({ value, onChange, disabled }) {
   }
 
   function scrollTo(index) {
-    listRef.current?.children[index]?.scrollIntoView({ block: "nearest" });
+    listRef.current?.children[index]?.scrollIntoView({ block: 'nearest' });
   }
 
   function onKeyDown(e) {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const step = e.key === "ArrowDown" ? 1 : -1;
+      const step = e.key === 'ArrowDown' ? 1 : -1;
       const next = Math.min(options.length - 1, Math.max(0, active + step));
       setActive(next);
       scrollTo(next);
-    } else if (e.key === "Enter") {
+    } else if (e.key === 'Enter') {
       e.preventDefault();
       if (options[active]) pick(options[active].code);
-    } else if (e.key === "Escape") {
+    } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
     }
@@ -90,7 +92,7 @@ function RegionPicker({ value, onChange, disabled }) {
 
   return (
     <div
-      className={`region ${open ? "is-open" : ""}`}
+      className={`region ${open ? 'is-open' : ''}`}
       onBlur={(e) => {
         if (open && !e.currentTarget.contains(e.relatedTarget)) close(false);
       }}
@@ -118,6 +120,7 @@ function RegionPicker({ value, onChange, disabled }) {
       {open && (
         <div className="region__panel">
           <input
+            // фокус у пошук одразу після відкриття списку (як у нативному select)
             autoFocus
             className="region__search"
             type="search"
@@ -136,12 +139,13 @@ function RegionPicker({ value, onChange, disabled }) {
           />
           <ul ref={listRef} className="region__list" id={`${id}-list`} role="listbox" aria-label="Countries">
             {options.map((c, i) => (
+              // клавіатура керує списком через поле пошуку (aria-activedescendant)
               <li
                 key={c.code}
                 id={`${id}-${c.code}`}
                 role="option"
                 aria-selected={c.code === value}
-                className={`region__option ${i === active ? "is-active" : ""}`}
+                className={`region__option ${i === active ? 'is-active' : ''}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(c.code)}
@@ -182,10 +186,12 @@ export function HolidaysUpcoming({ calendar, region }) {
   return (
     <section className="holidays-next" aria-labelledby="holidays-next-title">
       <h2 className="holidays-next__title" id="holidays-next-title">
-        Coming up · {countryName(region)}
+        Coming up ·
+        {' '}
+        {countryName(region)}
       </h2>
       {loaded && !upcoming.length && <p className="holidays-next__empty">Nothing this year</p>}
-      <ul className="holidays-next__list" style={{ "--holiday": calendar.color }}>
+      <ul className="holidays-next__list" style={{ '--holiday': calendar.color }}>
         {upcoming.map((ev) => (
           <li key={ev._id} className="holidays-next__item">
             <span className="holidays-next__mark" aria-hidden="true" />
@@ -204,11 +210,11 @@ export function HolidaysUpcoming({ calendar, region }) {
 export function HolidaysRegion({ onChanged }) {
   const { user, updateProfile } = useAuth();
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function change(region) {
     setSaving(true);
-    setError("");
+    setError('');
     try {
       await updateProfile({ region });
       await onChanged?.();
@@ -221,7 +227,7 @@ export function HolidaysRegion({ onChanged }) {
 
   return (
     <div className="holidays-region">
-      <RegionPicker value={user?.region || "UA"} onChange={change} disabled={saving} />
+      <RegionPicker value={user?.region || 'UA'} onChange={change} disabled={saving} />
       {error && <p className="holidays-region__error" role="alert">{error}</p>}
     </div>
   );

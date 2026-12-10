@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState } from 'react';
 import {
   addDays, dateKey, daysInMonth, isoWeek, MONTHS, parseDateKey, sameDay, startOfWeek,
-} from "../../lib/dates";
-import { eventColor, groupByDay } from "../../lib/events";
+} from '../../lib/dates';
+import { eventColor, groupByDay } from '../../lib/events';
+
+const DOW = [['mo', 'm'], ['tu', 't'], ['we', 'w'], ['th', 't'], ['fr', 'f'], ['sa', 's'], ['su', 's']];
 
 // 12 mini months. Bar under a day = has events (color of the first one).
 // Month name → month view, day → week view. compact (phones): one card per month.
@@ -26,7 +28,7 @@ export default function YearView({
   const busiest = total ? counts.indexOf(Math.max(...counts)) : -1;
 
   function onGridClick(e) {
-    const key = e.target.closest("[data-day]")?.dataset.day;
+    const key = e.target.closest('[data-day]')?.dataset.day;
     if (key) onOpenDay(parseDateKey(key));
   }
 
@@ -55,24 +57,22 @@ export default function YearView({
     return (
       <div className="year year--compact">
         <ul className="ycards">
-          {MONTHS.map((name, m) => {
-            return (
-              <li key={name}>
-                <button
-                  type="button"
-                  className={`ycard ${m === focus ? "is-focus" : ""}`}
-                  aria-label={`${name} ${year}, ${counts[m]} events. Open month`}
-                  onClick={() => onOpenMonth(new Date(year, m, 1))}
-                >
-                  <span className="ycard__name" aria-hidden="true">{name.slice(0, 3).toLowerCase()}</span>
-                  <span className="ycard__count" aria-hidden="true">
-                    <span className="ycard__num">{counts[m]}</span>
-                    ev
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {MONTHS.map((name, m) => (
+            <li key={name}>
+              <button
+                type="button"
+                className={`ycard ${m === focus ? 'is-focus' : ''}`}
+                aria-label={`${name} ${year}, ${counts[m]} events. Open month`}
+                onClick={() => onOpenMonth(new Date(year, m, 1))}
+              >
+                <span className="ycard__name" aria-hidden="true">{name.slice(0, 3).toLowerCase()}</span>
+                <span className="ycard__count" aria-hidden="true">
+                  <span className="ycard__num">{counts[m]}</span>
+                  ev
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
         {stats}
       </div>
@@ -81,6 +81,7 @@ export default function YearView({
 
   return (
     <div className="year">
+      {/* клік по дню — для миші (делегування); з клавіатури: назва місяця → місяць */}
       <div className="year__grid" onMouseLeave={() => setHover(null)} onClick={onGridClick}>
         {MONTHS.map((name, m) => {
           const first = new Date(year, m, 1);
@@ -88,12 +89,13 @@ export default function YearView({
           const offset = (first.getDay() + 6) % 7;
           const rows = Math.ceil((offset + dim) / 7);
           const dist = focus < 0 ? 1 : Math.min(4, Math.abs(m - focus));
-          const past = year < now.getFullYear() || (year === now.getFullYear() && m < now.getMonth());
+          const nowYear = now.getFullYear();
+          const past = year < nowYear || (year === nowYear && m < now.getMonth());
           return (
             <section
               key={name}
-              className={`ymonth ${m === focus ? "is-focus" : ""} ${past ? "is-past" : ""}`}
-              style={{ "--dist": dist }}
+              className={`ymonth ${m === focus ? 'is-focus' : ''} ${past ? 'is-past' : ''}`}
+              style={{ '--dist': dist }}
               onMouseEnter={() => setHover(m)}
               aria-label={`${name} ${year}`}
             >
@@ -107,17 +109,21 @@ export default function YearView({
                 >
                   {name.slice(0, 3).toLowerCase()}
                 </button>
-                <span className="ymonth__count" aria-hidden="true">{counts[m]} ev</span>
+                <span className="ymonth__count" aria-hidden="true">
+                  {counts[m]}
+                  {' '}
+                  ev
+                </span>
               </div>
               <div className="ymonth__days" aria-hidden="true">
                 <div className="ymonth__wk">wk</div>
-                {["m", "t", "w", "t", "f", "s", "s"].map((d, i) => <div key={i} className="ymonth__dow">{d}</div>)}
+                {DOW.map(([key, letter]) => <div key={key} className="ymonth__dow">{letter}</div>)}
                 {Array.from({ length: rows }, (_, r) => {
                   const monday = addDays(startOfWeek(first), r * 7);
                   const thisWeek = sameDay(startOfWeek(now), monday);
                   return [
-                    <div key={`w${r}`} className={`ymonth__wk ${thisWeek ? "is-now" : ""}`}>{isoWeek(monday)}</div>,
-                    ...Array.from({ length: 7 }, (_, i) => {
+                    <div key={`w${r}`} className={`ymonth__wk ${thisWeek ? 'is-now' : ''}`}>{isoWeek(monday)}</div>,
+                    ...Array.from({ length: 7 }, (cell, i) => {
                       const n = r * 7 + i - offset + 1;
                       if (n < 1 || n > dim) return <div key={`${r}-${i}`} />;
                       const day = new Date(year, m, n);
@@ -125,7 +131,7 @@ export default function YearView({
                       const list = byDay.get(key);
                       const today = sameDay(day, now);
                       return (
-                        <div key={key} data-day={key} className={`yday ${today ? "is-today" : ""}`}>
+                        <div key={key} data-day={key} className={`yday ${today ? 'is-today' : ''}`}>
                           {n}
                           {list && !today && <span className="yday__bar" style={{ background: eventColor(list[0]) }} />}
                         </div>

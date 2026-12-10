@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState } from 'react';
 
 export function useForm({
   initialValues,
@@ -7,7 +7,7 @@ export function useForm({
   resetOnSuccess = false,
 }) {
   const [values, setValues] = useState(initialValues);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -18,8 +18,10 @@ export function useForm({
   }
 
   function handleChange(e) {
-    const { name, value, type, checked } = e.target;
-    setValue(name, type === "checkbox" ? checked : value);
+    const {
+      name, value, type, checked,
+    } = e.target;
+    setValue(name, type === 'checkbox' ? checked : value);
   }
 
   function toggleInList(name, item) {
@@ -37,7 +39,7 @@ export function useForm({
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError("");
+    setError('');
     setSaved(false);
 
     const errors = validate ? validate(values) : {};

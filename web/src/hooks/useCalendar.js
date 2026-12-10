@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from 'react';
 
 import {
   addCalendarMember,
@@ -8,10 +8,11 @@ import {
   removeCalendarMember,
   updateCalendar,
   updateMyCalendarSettings,
-} from "../api/calendars";
-import { useAuth } from "../context/AuthContext";
-import { useTransitionNavigate } from "./useTransitionNavigate";
-
+} from '../api/calendars';
+import { confirmDialog } from '../components/ConfirmDialog';
+import { useAuth } from '../context/AuthContext';
+import { useLive } from './useLive';
+import { useTransitionNavigate } from './useTransitionNavigate';
 
 export function useCalendar(id, { onChanged } = {}) {
   const { token } = useAuth();
@@ -19,10 +20,10 @@ export function useCalendar(id, { onChanged } = {}) {
 
   const [calendar, setCalendar] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
- 
-  const [actionError, setActionError] = useState("");
-  const [memberError, setMemberError] = useState("");
+  const [error, setError] = useState('');
+
+  const [actionError, setActionError] = useState('');
+  const [memberError, setMemberError] = useState('');
   // Збільшуємо, щоб перезавантажити календар (напр. після зміни регіону)
   const [version, setVersion] = useState(0);
   const loadedId = useRef(null);
@@ -33,18 +34,27 @@ export function useCalendar(id, { onChanged } = {}) {
     // Повторне завантаження того ж календаря не ховає сторінку
     const sameCalendar = loadedId.current === id;
     loadedId.current = id;
-    if (!sameCalendar) setCalendar(null);
     setLoading(!sameCalendar);
-    setError("");
-    setActionError("");
-    setMemberError("");
+    // тихе перезавантаження (live, регіон) не стирає показані помилки
+    if (!sameCalendar) {
+      setCalendar(null);
+      setError('');
+      setActionError('');
+      setMemberError('');
+    }
 
     getCalendar(token, id)
       .then((data) => {
         if (!cancelled) setCalendar(data.calendar);
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (cancelled) return;
+        // календар, який був відкритий, видалили або нас прибрали з учасників
+        if (sameCalendar && err.status === 404) {
+          navigate('/calendars', { replace: true });
+          return;
+        }
+        setError(err.message);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -55,12 +65,14 @@ export function useCalendar(id, { onChanged } = {}) {
     };
   }, [token, id, version]);
 
+  // Зміни інших користувачів (ролі, учасники, видалення) — одразу, без оновлення сторінки
+  useLive(() => setVersion((v) => v + 1), Boolean(id));
+
   async function update(body) {
     const data = await updateCalendar(token, id, body);
     setCalendar(data.calendar);
     onChanged?.();
   }
-
 
   async function updateMine(body) {
     const data = await updateMyCalendarSettings(token, id, body);
@@ -69,7 +81,7 @@ export function useCalendar(id, { onChanged } = {}) {
   }
 
   async function runAction(action) {
-    setActionError("");
+    setActionError('');
 
     try {
       await action();
@@ -81,7 +93,7 @@ export function useCalendar(id, { onChanged } = {}) {
   // --- sharing ---
 
   async function runMemberAction(action) {
-    setMemberError("");
+    setMemberError('');
 
     try {
       await action();
@@ -90,9 +102,8 @@ export function useCalendar(id, { onChanged } = {}) {
     }
   }
 
-
   async function invite({ email, role }) {
-    setMemberError("");
+    setMemberError('');
 
     const data = await addCalendarMember(token, id, {
       email: email.trim(),
@@ -113,7 +124,7 @@ export function useCalendar(id, { onChanged } = {}) {
   }
 
   async function removeMember(userId) {
-    if (!window.confirm("Remove this person from the calendar?")) return;
+    if (!await confirmDialog({ title: 'Remove this person?', text: 'They lose access to this calendar.', confirmLabel: 'remove' })) return;
 
     await runMemberAction(async () => {
       const data = await removeCalendarMember(token, id, userId);
@@ -123,14 +134,12 @@ export function useCalendar(id, { onChanged } = {}) {
   }
 
   async function leave() {
-    if (!window.confirm("Leave this calendar? You will lose access to it.")) {
-      return;
-    }
+    if (!await confirmDialog({ title: 'Leave this calendar?', text: 'You will lose access to it.', confirmLabel: 'leave' })) return;
 
     await runMemberAction(async () => {
-      await removeCalendarMember(token, id, "me");
+      await removeCalendarMember(token, id, 'me');
       onChanged?.();
-      navigate("/calendars");
+      navigate('/calendars');
     });
   }
 
@@ -138,18 +147,17 @@ export function useCalendar(id, { onChanged } = {}) {
     return runAction(() => updateMine({ hidden: !calendar.hidden }));
   }
 
-
   function setMyColor(color) {
     return runAction(() => updateMine({ eventColor: color || null }));
   }
 
   async function handleDelete() {
-    if (!window.confirm("Delete this calendar and all its events?")) return;
+    if (!await confirmDialog({ title: `Delete ${calendar?.name || 'this calendar'}?`, text: 'All its events will be deleted for everyone.', confirmLabel: 'delete' })) return;
 
     await runAction(async () => {
       await deleteCalendar(token, id);
       onChanged?.();
-      navigate("/calendars");
+      navigate('/calendars');
     });
   }
 

@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
-import CalendarCreateForm from "./CalendarCreateForm";
-import { calendarTag } from "../utils/calendars";
+import CalendarCreateForm from './CalendarCreateForm';
+import { calendarTag } from '../utils/calendars';
 
 export default function CalendarSidebar({
   calendars,
@@ -31,14 +31,14 @@ export default function CalendarSidebar({
             <Link
               className="calendar-sidebar__link"
               to={`/calendars/${calendar._id}`}
-              aria-current={calendar._id === activeId ? "page" : undefined}
+              aria-current={calendar._id === activeId ? 'page' : undefined}
             >
               {/* --calendar-color — для CSS: background: var(--calendar-color) */}
               <span
                 className="calendar-sidebar__color"
-                style={{ "--calendar-color": calendar.color }}
+                style={{ '--calendar-color': calendar.color }}
                 aria-hidden="true"
-              ></span>
+              />
               <span className="calendar-sidebar__name">{calendar.name}</span>
               <span className="calendar-sidebar__tag">
                 {calendarTag(calendar)}

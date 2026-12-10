@@ -1,5 +1,5 @@
-import { ACCESS_LABELS, CALENDAR_COLOR_OPTIONS } from "../utils/constants";
-import { getInitials } from "../utils/calendars";
+import { ACCESS_LABELS, CALENDAR_COLOR_OPTIONS } from '../utils/constants';
+import { getInitials } from '../utils/calendars';
 
 export default function MemberRow({
   member,
@@ -10,11 +10,10 @@ export default function MemberRow({
   onChangeMyColor,
   onRemove,
 }) {
-  const isMemberOwner = member.role === "owner";
+  const isMemberOwner = member.role === 'owner';
   const color = member.eventColor ?? calendarColor;
-  const isCustomColor =
-    member.eventColor &&
-    !CALENDAR_COLOR_OPTIONS.some((o) => o.value === member.eventColor);
+  const isCustomColor = member.eventColor
+    && !CALENDAR_COLOR_OPTIONS.some((o) => o.value === member.eventColor);
 
   return (
     <tr className="person-row">
@@ -25,7 +24,7 @@ export default function MemberRow({
         <span className="person__info">
           <span className="person__name">
             {member.user.name}
-            {isMe && " (you)"}
+            {isMe && ' (you)'}
           </span>
           <span className="person__email">
             {isMe ? member.role : member.user.email}
@@ -53,15 +52,15 @@ export default function MemberRow({
         {/* --member-color — для CSS: background: var(--member-color) */}
         <span
           className="person__swatch"
-          style={{ "--member-color": color }}
+          style={{ '--member-color': color }}
           aria-hidden="true"
-        ></span>
+        />
 
         {isMe && (
           <select
             className="person__color-select"
             aria-label="My event color"
-            value={member.eventColor ?? ""}
+            value={member.eventColor ?? ''}
             onChange={(e) => onChangeMyColor(e.target.value)}
           >
             <option value="">Calendar color</option>

@@ -1,0 +1,39 @@
+/* /shortcuts */
+.keys + .keys { margin-top: var(--space-10); }
+.keys__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-xs); font-weight: 400; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute);
+}
+.keys__list { margin: 0; border-top: 1px solid var(--c-line); }
+.keys__row {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: var(--space-4);
+  min-height: 52px; border-bottom: 1px solid var(--c-line);
+}
+.keys__combo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.keys__combo > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.keys__or { font-size: var(--fs-xs); color: var(--c-mute); }
+.keys__kbd {
+  display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 35%, transparent);
+  border-bottom-width: 2px;
+  font-family: inherit; font-size: var(--fs-sm); color: var(--c-fg);
+}
+.keys__what { margin: 0; font-size: var(--fs-sm); }
+
+@media (max-width: 640px) {
+  .keys__row { grid-template-columns: 128px minmax(0, 1fr); }
+}
+
+/* широкі екрани: дві колонки (зліва anywhere + search, справа calendar) */
+@media (min-width: 1100px) {
+  .keys-page {
+    max-width: 1320px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12, 64px);
+    grid-template-rows: auto auto 1fr; align-items: start;
+  }
+  .keys-page > .settings__header { grid-column: 1 / -1; }
+  .keys-page .keys__row { grid-template-columns: 160px minmax(0, 1fr); }
+  .keys-page > .keys:nth-of-type(1) { grid-column: 1; grid-row: 2; }
+  .keys-page > .keys:nth-of-type(2) { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; }
+  .keys-page > .keys:nth-of-type(3) { grid-column: 1; grid-row: 3; }
+}

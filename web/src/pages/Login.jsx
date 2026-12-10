@@ -1,9 +1,9 @@
-import { Link, NavLink, useSearchParams } from "react-router-dom";
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 
-import "../styles/auth.css";
-import AuthArt from "../components/AuthArt";
-import VerifyEmailNotice from "../components/VerifyEmailNotice";
-import { useLoginForm } from "../hooks/useLoginForm";
+import '../styles/auth.css';
+import AuthArt from '../components/AuthArt';
+import VerifyEmailNotice from '../components/VerifyEmailNotice';
+import { useLoginForm } from '../hooks/useLoginForm';
 
 export default function Login() {
   const {
@@ -21,14 +21,8 @@ export default function Login() {
   // The link from the confirmation letter brings the user here:
   // ?verified=1, or ?verified=0&reason=expired|invalid.
   const [params] = useSearchParams();
-  const verified = params.get("verified");
-  const verifyMessage = verified === "1"
-    ? "Email confirmed. You can sign in now."
-    : verified === "0" && params.get("reason") === "expired"
-      ? "The confirmation link has expired. Sign in to get a new one."
-      : verified === "0"
-        ? "The confirmation link is invalid or was replaced by a newer letter."
-        : "";
+  const verified = params.get('verified');
+  const verifyMessage = verifyText(verified, params.get('reason'));
 
   return (
     <main className="auth">
@@ -62,12 +56,13 @@ export default function Login() {
           <p className="auth-form__hint">Sign in to see this week in focus.</p>
 
           {verifyMessage && !error && (
-            <p className="auth-form__hint" role="status">
-              {verifyMessage}
-            </p>
+            <div className={`auth-notice ${verified === '1' ? 'auth-notice--ok' : 'auth-notice--warn'}`} role="status">
+              <p className="auth-notice__text">{verifyMessage}</p>
+            </div>
           )}
 
-          {error && (
+          {/* 403 «не підтверджена пошта» показує VerifyEmailNotice нижче, без дубля помилки */}
+          {error && !unverifiedLogin && (
             <p className="auth-form__error" role="alert">
               {error}
             </p>
@@ -106,7 +101,7 @@ export default function Login() {
                 className="field__input"
                 id="password"
                 name="password"
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 placeholder="••••••••••••"
                 autoComplete="current-password"
                 value={values.password}
@@ -117,7 +112,7 @@ export default function Login() {
                 className="field__toggle"
                 type="button"
                 onClick={toggleShowPassword}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}
               >
                 ◐
@@ -146,10 +141,18 @@ export default function Login() {
           </div>
 
           <button className="button" type="submit" disabled={submitting}>
-            {submitting ? "Signing in…" : "Sign in →"}
+            {submitting ? 'Signing in…' : 'Sign in →'}
           </button>
         </form>
       </section>
     </main>
   );
+}
+
+// Текст після переходу з листа: ?verified=1 або ?verified=0&reason=expired|invalid
+function verifyText(verified, reason) {
+  if (verified === '1') return 'Email confirmed. You can sign in now.';
+  if (verified !== '0') return '';
+  if (reason === 'expired') return 'The confirmation link has expired. Sign in to get a new one.';
+  return 'The confirmation link is invalid or was replaced by a newer letter.';
 }

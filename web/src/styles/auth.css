@@ -95,3 +95,47 @@
 @media (prefers-reduced-motion: reduce) {
   .auth__now { animation-name: none; }
 }
+
+/* ---------- email confirmation ---------- */
+
+.auth-notice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 2px);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 22%, transparent);
+  border-left: 3px solid var(--c-accent);
+}
+.auth-notice--warn { border-left-style: dashed; }
+.auth-notice__text { margin: 0; font-size: var(--fs-sm); line-height: 1.55; }
+.auth-notice--ok .auth-notice__text::before { content: "✓ "; color: var(--c-accent-text); font-weight: 600; }
+.auth-notice .verify__resend { width: auto; min-height: 40px; margin: 0; padding: 0 var(--space-4); }
+
+.verify { display: flex; flex-direction: column; gap: var(--space-4); }
+.verify__card {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; gap: var(--space-2);
+  min-height: 240px; padding: 20px 22px 22px;
+  background: var(--c-paper); color: var(--c-on-paper);
+}
+.verify__glow {
+  position: absolute; z-index: -1; left: -70px; bottom: -90px; width: 300px; height: 240px; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c-accent) 90%, transparent) 0%, transparent 70%);
+  filter: blur(18px);
+}
+.verify__fold {
+  position: absolute; right: 0; top: 0; width: 0; height: 0;
+  border-top: 22px solid var(--c-bg); border-left: 22px solid transparent;
+}
+.verify__caps { font-size: 11px; letter-spacing: var(--ls-caps); text-transform: uppercase; }
+.verify__email {
+  margin: 0; font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.1;
+  letter-spacing: -0.02em; overflow-wrap: anywhere;
+}
+.verify__text { margin: auto 0 0; max-width: calc(100% - 96px); font-size: var(--fs-sm); line-height: 1.55; }
+.verify__enso {
+  position: absolute; z-index: -1; right: 18px; bottom: 14px; width: 84px; height: 84px;
+  color: var(--c-on-paper); opacity: 0.85;
+}
+.verify .button { margin-top: 0; }
+.verify__status, .auth-notice .verify__status { margin: 0; font-size: var(--fs-xs); color: var(--c-mute); }
+.verify__status.is-ok::before { content: "✓ "; color: var(--c-accent-text); }
+.verify__back { align-self: flex-start; }

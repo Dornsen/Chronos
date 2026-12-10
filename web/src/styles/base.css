@@ -20,11 +20,14 @@
 .field__input:-webkit-autofill:hover,
 .field__input:-webkit-autofill:focus {
   /* override Chrome autofill background */
-  -webkit-text-fill-color: var(--c-fg);
-  box-shadow: 0 0 0 100px var(--c-bg) inset;
-  caret-color: var(--c-fg);
+  -webkit-text-fill-color: var(--autofill-fg, var(--c-fg));
+  box-shadow: 0 0 0 100px var(--autofill-bg, var(--c-bg)) inset;
+  caret-color: var(--autofill-fg, var(--c-fg));
   transition: background-color 9999s;
 }
+/* autofill on paper cards (quick create, preview popovers): paper color, not page color */
+.popover--paper, .checkin { --autofill-bg: var(--c-paper); --autofill-fg: var(--c-on-paper); }
+
 .field__input::placeholder { color: var(--c-mute); opacity: 1; }
 .field__input:hover:not(:disabled) { border-color: color-mix(in srgb, var(--c-fg) 50%, transparent); }
 .field__input:focus { outline: none; border-color: var(--c-accent); }

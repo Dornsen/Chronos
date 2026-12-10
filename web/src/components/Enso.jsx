@@ -1,4 +1,4 @@
-export default function Enso({ size = 16, className = "" }) {
+export default function Enso({ size = 16, className = '' }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} className={`enso ${className}`}>
       <path

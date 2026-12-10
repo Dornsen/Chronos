@@ -1,5 +1,5 @@
-import { useInviteForm } from "../hooks/useInviteForm";
-import { ACCESS_LABELS } from "../utils/constants";
+import { useInviteForm } from '../hooks/useInviteForm';
+import { ACCESS_LABELS } from '../utils/constants';
 
 export default function InviteForm({ onInvite }) {
   const form = useInviteForm(onInvite);
@@ -32,7 +32,7 @@ export default function InviteForm({ onInvite }) {
       </select>
 
       <button className="button" type="submit" disabled={form.submitting}>
-        {form.submitting ? "Inviting…" : "Invite"}
+        {form.submitting ? 'Inviting…' : 'Invite'}
       </button>
 
       {emailError && (
@@ -50,8 +50,8 @@ export default function InviteForm({ onInvite }) {
       {form.saved && (
         <span className="invite-form__note" role="status">
           {form.emailSent
-            ? "Person added. We sent them an email."
-            : "Person added, but the email could not be sent."}
+            ? 'Person added. We sent them an email.'
+            : 'Person added, but the email could not be sent.'}
         </span>
       )}
     </form>

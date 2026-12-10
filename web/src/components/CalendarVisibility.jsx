@@ -5,8 +5,7 @@ export default function CalendarVisibility({
   error,
 }) {
   const canHide = !calendar.isMain;
-  const canDelete =
-    calendar.role === "owner" && !calendar.isMain && !calendar.isHolidays;
+  const canDelete = calendar.role === 'owner' && !calendar.isMain && !calendar.isHolidays;
 
   return (
     <section className="visibility">
@@ -25,7 +24,7 @@ export default function CalendarVisibility({
           onClick={onToggleHidden}
           disabled={!canHide}
         >
-          {calendar.hidden ? "Show calendar" : "Hide calendar"}
+          {calendar.hidden ? 'Show calendar' : 'Hide calendar'}
         </button>
 
         {!calendar.isHolidays && (

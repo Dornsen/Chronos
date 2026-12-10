@@ -1,29 +1,31 @@
-import { useCallback, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
-import { useDismiss } from "../../hooks/useDismiss";
-import { DEFAULT_THEME } from "../../theme/themes";
-import { useAppearance } from "../../hooks/useAppearance";
-import ProfilePanel from "../ProfilePanel";
-import Enso from "../Enso";
-import { useEventSearch } from "../../hooks/useEventSearch";
-import SearchOverlay from "../SearchOverlay";
+import { useCallback, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useDismiss } from '../../hooks/useDismiss';
+import { DEFAULT_THEME } from '../../theme/themes';
+import { useAppearance } from '../../hooks/useAppearance';
+import ProfilePanel from '../ProfilePanel';
+import Enso from '../Enso';
+import { useEventSearch } from '../../hooks/useEventSearch';
+import SearchOverlay from '../SearchOverlay';
 
-export const ALL_ID = "all";
+export const ALL_ID = 'all';
 
-export function calendarPath(calendarId, view = "month", date) {
-  return `/calendar/${calendarId}/${view}${date ? `?date=${date}` : ""}`;
+export function calendarPath(calendarId, view, date) {
+  return `/calendar/${calendarId}/${view || 'month'}${date ? `?date=${date}` : ''}`;
 }
 
 // chronos/ → home, ▾ → calendar switcher.
-export function CalendarSwitcher({ calendars, currentId, view, dateParam }) {
+export function CalendarSwitcher({
+  calendars, currentId, view, dateParam,
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(ref, close, open);
 
-  const current = currentId === ALL_ID ? { name: "all" } : calendars.find((c) => c._id === currentId);
-  const items = [{ _id: ALL_ID, name: "All", color: null }, ...calendars];
+  const current = currentId === ALL_ID ? { name: 'all' } : calendars.find((c) => c._id === currentId);
+  const items = [{ _id: ALL_ID, name: 'All', color: null }, ...calendars];
 
   return (
     <div className="switcher" ref={ref}>
@@ -42,7 +44,7 @@ export function CalendarSwitcher({ calendars, currentId, view, dateParam }) {
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {(current?.name || "…").toLowerCase()}
+        {(current?.name || '…').toLowerCase()}
         <span aria-hidden="true" className="switcher__caret">▾</span>
         <span className="sr-only">, switch calendar</span>
       </button>
@@ -52,14 +54,14 @@ export function CalendarSwitcher({ calendars, currentId, view, dateParam }) {
             <li key={c._id}>
               <Link
                 to={calendarPath(c._id, view, dateParam)}
-                className={`menu__item ${c._id === currentId ? "is-current" : ""}`}
-                aria-current={c._id === currentId ? "page" : undefined}
+                className={`menu__item ${c._id === currentId ? 'is-current' : ''}`}
+                aria-current={c._id === currentId ? 'page' : undefined}
                 onClick={close}
               >
                 <span
                   aria-hidden="true"
                   className="menu__swatch"
-                  style={{ background: c.color || "var(--c-accent)" }}
+                  style={{ background: c.color || 'var(--c-accent)' }}
                 />
                 {c.name}
                 {c.hidden && <span className="menu__hint">hidden</span>}
@@ -73,7 +75,7 @@ export function CalendarSwitcher({ calendars, currentId, view, dateParam }) {
 }
 
 // Header search field (icon button on phones) + shared SearchOverlay.
-export function SearchBox({ placeholder = "search events" }) {
+export function SearchBox({ placeholder = 'search events' }) {
   const search = useEventSearch();
   return (
     <>
@@ -112,7 +114,7 @@ export function SearchBox({ placeholder = "search events" }) {
 
 // Avatar + ≡ → ProfilePanel. Theme picks go through onTheme
 // (app theme on home, calendar theme inside a calendar).
-export function AccountMenu({ themeId, onTheme, themeLabel = "App theme" }) {
+export function AccountMenu({ themeId, onTheme, themeLabel = 'App theme' }) {
   const { user, logout } = useAuth();
   const base = useAppearance({ manageTheme: false });
   const [open, setOpen] = useState(false);
@@ -137,19 +139,26 @@ export function AccountMenu({ themeId, onTheme, themeLabel = "App theme" }) {
         className="account__trigger"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Open profile: ${user?.name || ""}`}
+        aria-label={`Open profile: ${user?.name || ''}`}
         onClick={() => setOpen(true)}
       >
         <span className="avatar">{initials(user?.name)}</span>
         <span className="account__burger" aria-hidden="true">≡</span>
       </button>
       {open && (
-        <ProfilePanel user={user} appearance={appearance} onClose={close} onLogout={logout} themeTitle={themeLabel} />
+        <ProfilePanel
+          user={user}
+          appearance={appearance}
+          onClose={close}
+          onLogout={logout}
+          themeTitle={themeLabel}
+        />
       )}
     </div>
   );
 }
 
-function initials(name = "") {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+function initials(name = '') {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase())
+    .join('') || '?';
 }

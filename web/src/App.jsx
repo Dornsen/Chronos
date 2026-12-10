@@ -3,26 +3,31 @@ import {
   Routes,
   Route,
   Navigate,
-} from "react-router-dom";
+} from 'react-router-dom';
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider, useAuth } from './context/AuthContext';
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Calendars from "./pages/Calendars";
-import CalendarSettings from "./pages/CalendarSettings";
-import EventCreate from "./pages/EventCreate";
-import Settings from "./pages/Settings";
-import CalendarCreate from "./components/CalendarCreate";
-import CalendarsHome from "./pages/calendar/CalendarsHome";
-import CalendarPage from "./pages/calendar/CalendarPage";
-import LastCalendar from "./pages/calendar/LastCalendar";
-import EventRedirect from "./pages/calendar/EventRedirect";
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Calendars from './pages/Calendars';
+import CalendarSettings from './pages/CalendarSettings';
+import EventCreate from './pages/EventCreate';
+import Settings from './pages/Settings';
+import CalendarCreate from './components/CalendarCreate';
+import CalendarsHome from './pages/calendar/CalendarsHome';
+import CalendarPage from './pages/calendar/CalendarPage';
+import LastCalendar from './pages/calendar/LastCalendar';
+import EventRedirect from './pages/calendar/EventRedirect';
+import DayPage from './pages/day/DayPage';
+import MoodSettings from './pages/MoodSettings';
+import Welcome from './pages/Welcome';
+import Shortcuts from './pages/Shortcuts';
 
-import AppLayout from "./components/AppLayout";
-import ProtectedRoute from "./components/ProtectedRoute";
-import TransitionCommit from "./components/TransitionCommit";
-import PageTransitions from "./components/PageTransitions";
+import AppLayout from './components/AppLayout';
+import ProtectedRoute from './components/ProtectedRoute';
+import TransitionCommit from './components/TransitionCommit';
+import PageTransitions from './components/PageTransitions';
+import ConfirmHost from './components/ConfirmDialog';
 
 function AppRoutes() {
   const { isAuthenticated, loading } = useAuth();
@@ -51,9 +56,11 @@ function AppRoutes() {
         }
       />
 
+      {/* Головна: для гостя — Welcome, після входу — папки календарів */}
+      <Route path="/" element={isAuthenticated ? <CalendarsHome /> : <Welcome />} />
+
       <Route element={<ProtectedRoute />}>
         {}
-        <Route path="/" element={<CalendarsHome />} />
         <Route path="/calendar/:calendarId" element={<Navigate to="month" replace />} />
         <Route path="/calendar/:calendarId/:view" element={<CalendarPage />} />
         <Route path="/week" element={<LastCalendar view="week" />} />
@@ -69,6 +76,9 @@ function AppRoutes() {
           <Route path="/calendars/new" element={<CalendarCreate />} />
           <Route path="/calendars/:id" element={<CalendarSettings />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/mood" element={<MoodSettings />} />
+          <Route path="/shortcuts" element={<Shortcuts />} />
+          <Route path="/day/:date" element={<DayPage />} />
         </Route>
       </Route>
 
@@ -83,6 +93,7 @@ export default function App() {
       <AuthProvider>
         <AppRoutes />
         <TransitionCommit />
+        <ConfirmHost />
         <PageTransitions />
       </AuthProvider>
     </BrowserRouter>

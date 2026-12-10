@@ -1,7 +1,7 @@
-import "../styles/calendars.css";
-import CalendarCreateForm from "../components/CalendarCreateForm";
-import { useCalendars } from "../hooks/useCalendars";
-import { useTransitionNavigate } from "../hooks/useTransitionNavigate";
+import '../styles/calendars.css';
+import CalendarCreateForm from './CalendarCreateForm';
+import { useCalendars } from '../hooks/useCalendars';
+import { useTransitionNavigate } from '../hooks/useTransitionNavigate';
 
 // /calendars/new — окрема сторінка створення календаря.
 // Запит іде на бекенд: POST /api/calendars { name, description, color }.
@@ -20,7 +20,7 @@ export default function CalendarCreate() {
         <button
           type="button"
           className="calendars__back"
-          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))}
+          onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
         >
           ← Back
         </button>

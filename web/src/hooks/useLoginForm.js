@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { useAuth } from "../context/AuthContext";
-import { validateLogin } from "../utils/formValidation";
-import { useForm } from "./useForm";
-import { useTransitionNavigate } from "./useTransitionNavigate";
+import { useAuth } from '../context/AuthContext';
+import { validateLogin } from '../utils/formValidation';
+import { useForm } from './useForm';
+import { useTransitionNavigate } from './useTransitionNavigate';
 
 export function useLoginForm() {
   const { login } = useAuth();
@@ -13,7 +13,7 @@ export function useLoginForm() {
   const [unverifiedLogin, setUnverifiedLogin] = useState(null);
 
   const form = useForm({
-    initialValues: { login: "", password: "", remember: true },
+    initialValues: { login: '', password: '', remember: true },
     validate: validateLogin,
     onSubmit: async (values) => {
       setUnverifiedLogin(null);
@@ -23,7 +23,7 @@ export function useLoginForm() {
         if (err.status === 403) setUnverifiedLogin(values.login.trim());
         throw err;
       }
-      navigate("/", { replace: true });
+      navigate('/', { replace: true });
     },
   });
 

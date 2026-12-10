@@ -1,9 +1,9 @@
 export function calendarTag(calendar) {
-  if (calendar.isMain) return "Main";
-  if (calendar.isHolidays) return "National";
-  if (calendar.hidden) return "Hidden";
+  if (calendar.isMain) return 'Main';
+  if (calendar.isHolidays) return 'National';
+  if (calendar.hidden) return 'Hidden';
   if (calendar.members?.length > 1) return `${calendar.members.length} people`;
-  return "";
+  return '';
 }
 
 export function getInitials(name) {
@@ -11,6 +11,6 @@ export function getInitials(name) {
     .trim()
     .split(/\s+/)
     .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
+    .map((word) => word[0]?.toUpperCase() ?? '')
+    .join('');
 }

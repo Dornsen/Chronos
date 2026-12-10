@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from 'react';
 
-import { getEvents, respondToInvitation } from "../api/events";
-import { useAuth } from "../context/AuthContext";
-import { addDays, toOffsetISO } from "../lib/dates";
+import { getEvents, respondToInvitation } from '../api/events';
+import { useAuth } from '../context/AuthContext';
+import { addDays, toOffsetISO } from '../lib/dates';
 
 const DAYS_AHEAD = 365;
 
@@ -12,12 +12,12 @@ export function useMyInvitations() {
   const { token } = useAuth();
   const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setError('');
 
     try {
       const from = new Date();
@@ -26,7 +26,7 @@ export function useMyInvitations() {
         to: toOffsetISO(addDays(from, DAYS_AHEAD)),
       });
       setInvitations(
-        data.events.filter((e) => e.myInvitation?.status === "pending")
+        data.events.filter((e) => e.myInvitation?.status === 'pending'),
       );
     } catch (err) {
       setError(err.message);
@@ -41,7 +41,7 @@ export function useMyInvitations() {
 
   async function answer(eventId, status) {
     setBusyId(eventId);
-    setError("");
+    setError('');
 
     try {
       await respondToInvitation(token, eventId, status);
@@ -53,5 +53,7 @@ export function useMyInvitations() {
     }
   }
 
-  return { invitations, loading, error, busyId, answer, reload: load };
+  return {
+    invitations, loading, error, busyId, answer, reload: load,
+  };
 }

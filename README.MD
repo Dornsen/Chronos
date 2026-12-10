@@ -79,15 +79,13 @@ npm run dev                        # http://localhost:5173
 docker compose up -d mongo
 cd api
 npm test        # ~280 tests: every endpoint, roles, dates, letters, reminders, mood
-npm run lint    # ESLint with the Airbnb style guide
 ```
 
 - Tests use the same MongoDB but a separate database, `chronos_test`, and wipe it between tests
   (they refuse to run against a database whose name does not end with `_test`).
 - No real network: the holidays API and SMTP are replaced with small fake servers.
   Letters land in an in-memory outbox that tests read.
-- The style is [Airbnb JavaScript](https://github.com/airbnb/javascript) (`eslint-config-airbnb-base`).
-  The few deviations, each with its reason, are in [`api/.eslintrc.cjs`](api/.eslintrc.cjs).
+- The code follows the [Airbnb JavaScript](https://github.com/airbnb/javascript) style guide.
 
 ## Backend structure
 

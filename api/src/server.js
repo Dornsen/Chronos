@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { createApp } from './app.js';
 import { markExistingUsersVerified } from './services/authService.js';
 import { startReminderWorker, stopReminderWorker } from './services/reminderService.js';
+import { closeAll as closeLiveStreams } from './services/liveService.js';
 
 // How long open requests may take to finish on shutdown before the process quits anyway.
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -24,6 +25,7 @@ async function shutdown(signal) {
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS).unref();
 
+  closeLiveStreams();
   const httpClosed = server
     ? new Promise((resolve) => { server.close(resolve); })
     : Promise.resolve();

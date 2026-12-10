@@ -18,9 +18,10 @@ export function writeJSON(key, value) {
 }
 
 export const KEYS = {
-  lastCalendar: "chronos_last_calendar",
-  calendarThemes: "chronos_calendar_themes",
-  appTheme: "chronos_app_theme",
-  hiddenTypes: "chronos_hidden_types",
-  lastView: "chronos_last_view",
+  lastCalendar: 'chronos_last_calendar',
+  calendarThemes: 'chronos_calendar_themes',
+  appTheme: 'chronos_app_theme',
+  hiddenTypes: 'chronos_hidden_types',
+  lastView: 'chronos_last_view',
+  checkinLater: 'chronos_checkin_later', // day the evening mood card was closed
 };

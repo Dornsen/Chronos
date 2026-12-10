@@ -1,16 +1,28 @@
 // Theme list + apply helpers. Colors are in styles/tokens.css.
-import { KEYS, readJSON, writeJSON } from "../lib/storage";
+import { KEYS, readJSON, writeJSON } from '../lib/storage';
 
 export const THEMES = [
-  { id: "graphite", name: "Graphite & Blush", dark: true, swatch: ["#1B1A1C", "#F4C8EC", "#D9D6D8"] },
-  { id: "paper", name: "Paper & Cobalt", dark: false, swatch: ["#ECE9E3", "#2F3BFF", "#1B1A1C"] },
-  { id: "uv", name: "Charcoal & Ultraviolet", dark: true, swatch: ["#18161D", "#A98BFF", "#E4E1EA"] },
-  { id: "bone", name: "Bone & Black", dark: false, swatch: ["#F1EEE8", "#141414", "#141414"] },
-  { id: "speechless", name: "Speechless", dark: true, swatch: ["#1F1F1F", "#9EB4D3", "#FFFDF4"] },
-  { id: "mint", name: "Mint & Lilac", dark: false, swatch: ["#DDEFE8", "#B9A6E8", "#FFFFFF"] },
+  {
+    id: 'graphite', name: 'Graphite & Blush', dark: true, swatch: ['#1B1A1C', '#F4C8EC', '#D9D6D8'],
+  },
+  {
+    id: 'paper', name: 'Paper & Cobalt', dark: false, swatch: ['#ECE9E3', '#2F3BFF', '#1B1A1C'],
+  },
+  {
+    id: 'uv', name: 'Charcoal & Ultraviolet', dark: true, swatch: ['#18161D', '#A98BFF', '#E4E1EA'],
+  },
+  {
+    id: 'bone', name: 'Bone & Black', dark: false, swatch: ['#F1EEE8', '#141414', '#141414'],
+  },
+  {
+    id: 'speechless', name: 'Speechless', dark: true, swatch: ['#1F1F1F', '#9EB4D3', '#FFFDF4'],
+  },
+  {
+    id: 'mint', name: 'Mint & Lilac', dark: false, swatch: ['#DDEFE8', '#B9A6E8', '#FFFFFF'],
+  },
 ];
 
-export const DEFAULT_THEME = "graphite";
+export const DEFAULT_THEME = 'graphite';
 
 // null = follow OS (graphite / paper).
 export function applyAppTheme(themeId) {
@@ -34,7 +46,7 @@ export function setAppTheme(themeId) {
 // Per-calendar theme, localStorage only (no API field).
 export function getCalendarTheme(calendarId) {
   // off via the profile toggle
-  if (document.documentElement.dataset.calendarThemes === "false") return null;
+  if (document.documentElement.dataset.calendarThemes === 'false') return null;
   return readJSON(KEYS.calendarThemes, {})[calendarId] ?? null;
 }
 

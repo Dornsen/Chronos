@@ -1,11 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-import "../styles/calendars.css";
-import { useCalendars } from "../hooks/useCalendars";
-import { calendarTag } from "../utils/calendars";
+import '../styles/calendars.css';
+import { useCalendars } from '../hooks/useCalendars';
+import { calendarTag } from '../utils/calendars';
 
 export default function Calendars() {
-  const { calendars, loading, error, reload } = useCalendars();
+  const {
+    calendars, loading, error, reload,
+  } = useCalendars({ live: true });
 
   return (
     <main className="calendars">
@@ -21,7 +23,8 @@ export default function Calendars() {
 
       {error && (
         <p className="calendars__error" role="alert">
-          {error}{" "}
+          {error}
+          {' '}
           <button type="button" onClick={reload}>
             Try again
           </button>
@@ -38,9 +41,9 @@ export default function Calendars() {
             <Link className="calendar-item__link" to={`/calendars/${calendar._id}`}>
               <span
                 className="calendar-item__color"
-                style={{ "--calendar-color": calendar.color }}
+                style={{ '--calendar-color': calendar.color }}
                 aria-hidden="true"
-              ></span>
+              />
               <span className="calendar-item__name">{calendar.name}</span>
               <span className="calendar-item__role">{calendar.role}</span>
               {calendarTag(calendar) && (

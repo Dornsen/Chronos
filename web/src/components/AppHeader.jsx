@@ -1,13 +1,13 @@
-import { useCallback, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { useCallback, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 
-import "../styles/app-header.css";
-import Enso from "./Enso";
-import ProfilePanel from "./ProfilePanel";
-import { SearchBox } from "./calendar/HeaderParts";
-import { useAuth } from "../context/AuthContext";
-import { useAppearance } from "../hooks/useAppearance";
-import { getInitials } from "../utils/calendars";
+import '../styles/app-header.css';
+import Enso from './Enso';
+import ProfilePanel from './ProfilePanel';
+import { SearchBox } from './calendar/HeaderParts';
+import { useAuth } from '../context/AuthContext';
+import { useAppearance } from '../hooks/useAppearance';
+import { getInitials } from '../utils/calendars';
 
 export default function AppHeader() {
   const { user, logout } = useAuth();
@@ -39,7 +39,7 @@ export default function AppHeader() {
           aria-expanded={panelOpen}
           onClick={() => setPanelOpen(true)}
         >
-          <span className="avatar">{user ? getInitials(user.name) : ""}</span>
+          <span className="avatar">{user ? getInitials(user.name) : ''}</span>
           <span className="account__burger" aria-hidden="true">≡</span>
         </button>
 

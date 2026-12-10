@@ -446,7 +446,11 @@ export async function inviteToEvent(eventId, user, body) {
 
   const view = await reloadAndView(event._id, calendar, role, user._id);
   const emailSent = await sendMail(invitationEmail({
-    to: email, event, inviter: user, registered: Boolean(invitedUser),
+    to: email,
+    event,
+    inviter: user,
+    registered: Boolean(invitedUser),
+    timeZone: invitedUser?.timezone,
   }));
   return { event: view, emailSent };
 }

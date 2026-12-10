@@ -1,13 +1,15 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { useDismiss } from "../hooks/useDismiss";
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useDismiss } from '../hooks/useDismiss';
 
 const GAP = 8;
 const MARGIN = 12;
 
 // Placed right of `anchor` (DOMRect) if it fits, else left; centered without one.
 // Closes on Escape / outside click and restores focus.
-export default function Popover({ anchor, onClose, label, className = "", children }) {
+export default function Popover({
+  anchor, onClose, label, className = '', children,
+}) {
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
   const returnFocus = useRef(document.activeElement);
@@ -37,7 +39,7 @@ export default function Popover({ anchor, onClose, label, className = "", childr
 
   useLayoutEffect(() => {
     const el = ref.current;
-    const first = el?.querySelector("[data-autofocus]") || el?.querySelector("input, button, select, textarea, [href]");
+    const first = el?.querySelector('[data-autofocus]') || el?.querySelector('input, button, select, textarea, [href]');
     first?.focus();
     const back = returnFocus.current;
     return () => {

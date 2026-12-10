@@ -1,0 +1,78 @@
+/* / для незалогінених */
+.welcome {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100vh;
+  --pad: clamp(16px, 5vw, 64px);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "top top" "main weeks" "tags tags";
+  column-gap: clamp(32px, 6vw, 120px);
+  padding: 0 var(--pad);
+}
+.welcome__top { grid-area: top; display: flex; align-items: center; justify-content: space-between; height: 96px; }
+.welcome__logo { color: var(--c-fg); text-decoration: none; display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.02em; }
+.welcome__enso { color: var(--c-accent-text); }
+.welcome__signin {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 30%, transparent);
+  color: var(--c-fg); text-decoration: none; font-size: var(--fs-sm);
+}
+.welcome__signin:hover { border-color: var(--c-fg); }
+
+.welcome__now {
+  position: absolute; z-index: -1; left: calc(-1 * var(--pad) * 0.3); bottom: -0.12em;
+  display: flex; align-items: center;
+  font-family: var(--font-display); font-size: clamp(180px, 34vw, 640px); line-height: 0.9; letter-spacing: -0.03em;
+  color: var(--c-fg); opacity: 0.07; filter: blur(9px); pointer-events: none; user-select: none;
+}
+.welcome__now-o { width: 0.72em; height: 0.72em; margin: 0 0.03em; }
+.welcome__now-o path { stroke-width: 3.4; }
+
+.welcome__main { grid-area: main; align-self: center; max-width: 720px; }
+.welcome__title {
+  margin: 0;
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(52px, min(8vw, 13vh), 148px); line-height: 1.02; letter-spacing: var(--ls-display);
+}
+.welcome__plate { display: inline-block; padding: 0 var(--space-3); margin-bottom: 8px; background: var(--c-accent); color: var(--c-on-accent); }
+.welcome__sub { margin: var(--space-8) 0 0; max-width: 30em; color: var(--c-mute); font-size: clamp(14px, 1.1vw, 18px); line-height: 1.55; }
+.welcome__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-10); }
+.welcome__btn { min-height: 52px; padding: 0 var(--space-8); text-decoration: none; display: inline-flex; align-items: center; }
+
+/* міні-місяць: поточний тиждень різкий, решта розмита */
+.welcome__weeks { grid-area: weeks; align-self: center; margin: 0; font-size: var(--fs-sm); }
+.wweek {
+  display: grid; grid-template-columns: 64px repeat(7, minmax(0, 1fr)); align-items: center;
+  height: 64px; border-top: 1px solid var(--c-line);
+  filter: blur(calc(var(--dist, 0) * 1.6px)); opacity: calc(1 - var(--dist, 0) * 0.18);
+}
+.wweek--head { height: 32px; border-top: 0; color: var(--c-mute); font-size: var(--fs-xs); text-align: center; filter: none; opacity: 1; }
+.wweek.is-now { background: color-mix(in srgb, var(--c-fg) 5%, transparent); }
+.wweek__n { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--c-faint); padding-left: 6px; }
+.wweek.is-now .wweek__n { color: var(--c-fg); }
+.wweek__day { position: relative; display: grid; place-items: center; height: 100%; }
+.wweek__day i { position: absolute; left: 30%; right: 30%; bottom: 10px; height: 3px; }
+.wweek__today { display: grid; place-items: center; min-width: 30px; height: 26px; background: var(--c-accent); color: var(--c-on-accent); font-weight: 500; }
+
+.welcome__tags {
+  grid-area: tags; display: flex; flex-wrap: wrap; gap: var(--space-2);
+  list-style: none; margin: 0; padding: var(--space-8) 0 var(--space-8);
+}
+.welcome__tags li {
+  height: 32px; display: inline-flex; align-items: center; padding: 0 var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--c-fg) 24%, transparent);
+  font-size: var(--fs-xs); color: var(--c-mute); letter-spacing: 0.04em;
+}
+
+@media (max-width: 960px) {
+  .welcome { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main" "weeks" "tags"; grid-template-rows: auto auto auto auto; }
+  .welcome__top { height: 72px; }
+  .welcome__main { padding: var(--space-8) 0 var(--space-10); }
+  .welcome__weeks { width: 100%; max-width: 520px; }
+}
+@media (max-width: 640px) {
+  .welcome__title { font-size: clamp(48px, 15vw, 72px); }
+  .welcome__btn { flex: 1; justify-content: center; padding: 0 var(--space-4); }
+  .wweek { grid-template-columns: 44px repeat(7, minmax(0, 1fr)); height: 52px; }
+  .wweek__n { font-size: 24px; }
+}

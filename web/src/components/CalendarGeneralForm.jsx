@@ -1,6 +1,5 @@
-import { useCalendarGeneralForm } from "../hooks/useCalendarForms";
-import { CALENDAR_COLOR_OPTIONS } from "../utils/constants";
-
+import { useCalendarGeneralForm } from '../hooks/useCalendarForms';
+import { CALENDAR_COLOR_OPTIONS } from '../utils/constants';
 
 export default function CalendarGeneralForm({ calendar, onUpdate }) {
   const {
@@ -16,7 +15,7 @@ export default function CalendarGeneralForm({ calendar, onUpdate }) {
   } = useCalendarGeneralForm(calendar, onUpdate);
 
   const isCustomColor = !CALENDAR_COLOR_OPTIONS.some(
-    (option) => option.value === values.color
+    (option) => option.value === values.color,
   );
 
   return (
@@ -92,8 +91,8 @@ export default function CalendarGeneralForm({ calendar, onUpdate }) {
                 {}
                 <span
                   className="swatch__color"
-                  style={{ "--swatch-color": option.value }}
-                ></span>
+                  style={{ '--swatch-color': option.value }}
+                />
                 <span className="swatch__label">{option.label}</span>
               </label>
             ))}
@@ -128,7 +127,7 @@ export default function CalendarGeneralForm({ calendar, onUpdate }) {
 
       {canEdit && (
         <button className="button" type="submit" disabled={submitting}>
-          {submitting ? "Saving…" : "Save"}
+          {submitting ? 'Saving…' : 'Save'}
         </button>
       )}
 

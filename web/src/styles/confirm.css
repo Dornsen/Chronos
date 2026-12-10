@@ -1,0 +1,26 @@
+/* Підтвердження (ConfirmDialog) */
+.confirm {
+  width: min(420px, calc(100vw - 32px)); max-width: none; padding: 0; margin: auto;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 22%, transparent);
+  background: var(--c-bg); color: var(--c-fg);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.confirm::backdrop { background: color-mix(in srgb, #000 55%, transparent); backdrop-filter: blur(6px); }
+.confirm[open] { animation: confirm-in var(--dur-base, 220ms) var(--ease, ease) both; }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
+.confirm__box { padding: var(--space-6); }
+.confirm__title {
+  margin: 0; font-family: var(--font-display); font-weight: 400;
+  font-size: var(--fs-xl); line-height: 1.1; letter-spacing: var(--ls-display);
+}
+.confirm__text { margin: var(--space-3) 0 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--c-mute); }
+.confirm__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
+.confirm__actions .button { min-width: 110px; }
+.confirm .confirm__danger { background: var(--c-danger); border-color: var(--c-danger); color: var(--c-bg); }
+@media (max-width: 640px) {
+  .confirm__actions .button { flex: 1; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confirm[open] { animation: none; }
+}
+.confirm .confirm__danger:hover { filter: brightness(1.08); }

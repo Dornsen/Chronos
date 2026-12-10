@@ -1,10 +1,10 @@
 // API events → view models and layout.
 import {
   addDays, dateKey, parseDateKey, startOfDay, timeKey, formatDayTiny, MINUTES_IN_DAY,
-} from "./dates";
+} from './dates';
 
-export const CATEGORIES = ["arrangement", "reminder", "task"];
-export const CATEGORY_LABEL = { arrangement: "Arrangement", reminder: "Reminder", task: "Task" };
+export const CATEGORIES = ['arrangement', 'reminder', 'task'];
+export const CATEGORY_LABEL = { arrangement: 'Arrangement', reminder: 'Reminder', task: 'Task' };
 
 // API event → local Dates. All-day dates are floating (read from YYYY-MM-DD).
 // endsAt is exclusive; reminders / tasks have endsAt === startsAt.
@@ -12,12 +12,16 @@ export function normalizeEvent(e) {
   if (e.allDay) {
     const first = parseDateKey(e.start.slice(0, 10));
     const last = parseDateKey((e.end || e.start).slice(0, 10)) || first;
-    return { ...e, startsAt: first, endsAt: addDays(last, 1), lastDay: last };
+    return {
+      ...e, startsAt: first, endsAt: addDays(last, 1), lastDay: last,
+    };
   }
   const startsAt = new Date(e.start);
   const endsAt = e.end ? new Date(e.end) : startsAt;
   const lastDay = startOfDay(endsAt > startsAt ? new Date(endsAt.getTime() - 1) : startsAt);
-  return { ...e, startsAt, endsAt, lastDay };
+  return {
+    ...e, startsAt, endsAt, lastDay,
+  };
 }
 
 export function isMultiDay(ev) {
@@ -52,10 +56,10 @@ function compareForDay(a, b) {
 }
 
 export function timeLabel(ev) {
-  if (ev.allDay) return "all day";
+  if (ev.allDay) return 'all day';
   const start = timeKey(ev.startsAt);
-  if (ev.category === "task") return `due ${start}`;
-  if (ev.category === "reminder" || ev.endsAt <= ev.startsAt) return start;
+  if (ev.category === 'task') return `due ${start}`;
+  if (ev.category === 'reminder' || ev.endsAt <= ev.startsAt) return start;
   if (isMultiDay(ev)) return `${start} → ${formatDayTiny(ev.lastDay)} ${timeKey(ev.endsAt)}`;
   return `${start}–${timeKey(ev.endsAt)}`;
 }
@@ -67,9 +71,9 @@ export function whenLabel(ev) {
 }
 
 export function ariaLabel(ev, calendarName) {
-  const type = ev.category === "arrangement" ? "event" : ev.category;
-  const done = ev.category === "task" && ev.done ? ", done" : "";
-  return `${type}: ${ev.name}, ${whenLabel(ev)}${calendarName ? `, ${calendarName} calendar` : ""}${done}`;
+  const type = ev.category === 'arrangement' ? 'event' : ev.category;
+  const done = ev.category === 'task' && ev.done ? ', done' : '';
+  return `${type}: ${ev.name}, ${whenLabel(ev)}${calendarName ? `, ${calendarName} calendar` : ''}${done}`;
 }
 
 /*
@@ -120,12 +124,16 @@ export function dayItems(events, day, minMinutes) {
   const dayStart = startOfDay(day);
   const dayEnd = addDays(dayStart, 1);
   return events
-    .filter((ev) => !isAllDayRow(ev) && ev.startsAt < dayEnd && (ev.endsAt > dayStart || ev.startsAt >= dayStart))
+    .filter((ev) => !isAllDayRow(ev)
+      && ev.startsAt < dayEnd
+      && (ev.endsAt > dayStart || ev.startsAt >= dayStart))
     .map((ev) => {
       const top = Math.max(0, (ev.startsAt - dayStart) / 60000);
       const realBottom = Math.min(MINUTES_IN_DAY, (ev.endsAt - dayStart) / 60000);
       const bottom = Math.min(MINUTES_IN_DAY, Math.max(realBottom, top + minMinutes));
-      return { ev, top: Math.min(top, MINUTES_IN_DAY - minMinutes), bottom, realBottom };
+      return {
+        ev, top: Math.min(top, MINUTES_IN_DAY - minMinutes), bottom, realBottom,
+      };
     });
 }
 
@@ -134,7 +142,9 @@ export function dayItems(events, day, minMinutes) {
 export function layoutAllDay(events, weekStart) {
   const weekEnd = addDays(weekStart, 6);
   const bars = events
-    .filter((ev) => isAllDayRow(ev) && startOfDay(ev.startsAt) <= weekEnd && ev.lastDay >= weekStart)
+    .filter((ev) => isAllDayRow(ev)
+      && startOfDay(ev.startsAt) <= weekEnd
+      && ev.lastDay >= weekStart)
     .map((ev) => {
       const s = startOfDay(ev.startsAt) < weekStart ? weekStart : startOfDay(ev.startsAt);
       const e = ev.lastDay > weekEnd ? weekEnd : ev.lastDay;
@@ -163,24 +173,28 @@ export function layoutAllDay(events, weekStart) {
 // ---------- color ----------
 
 function luminance(hex) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return 0;
   const n = parseInt(m[1], 16);
   const channel = (v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  return 0.2126 * channel((n >> 16) & 255) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
+  // RGB з шістнадцяткового числа (бітові зсуви тут найпряміший запис)
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
 // Black or white text, by WCAG contrast.
 export function textOn(hex) {
   const l = luminance(hex);
   const onDark = (1.05) / (l + 0.05);
-  const onLight = (l + 0.05) / (luminance("#1B1A1C") + 0.05);
-  return onLight >= onDark ? "#1B1A1C" : "#FFFFFF";
+  const onLight = (l + 0.05) / (luminance('#1B1A1C') + 0.05);
+  return onLight >= onDark ? '#1B1A1C' : '#FFFFFF';
 }
 
 export function eventColor(ev) {
-  return /^#[0-9a-f]{6}$/i.test(ev.color || "") ? ev.color : "#F4C8EC";
+  return /^#[0-9a-f]{6}$/i.test(ev.color || '') ? ev.color : '#F4C8EC';
 }

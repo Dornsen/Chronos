@@ -1,18 +1,17 @@
-import { apiRequest, authHeaders } from "./client";
+import { apiRequest, authHeaders } from './client';
 
 function toQuery(params = {}) {
   const query = new URLSearchParams();
 
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== "") {
+    if (value !== undefined && value !== null && value !== '') {
       query.set(key, value);
     }
   }
 
   const text = query.toString();
-  return text ? `?${text}` : "";
+  return text ? `?${text}` : '';
 }
-
 
 export function getEvents(token, params) {
   return apiRequest(`/api/events${toQuery(params)}`, {
@@ -31,8 +30,8 @@ export function getEvent(token, id) {
 }
 
 export function createEvent(token, body) {
-  return apiRequest("/api/events", {
-    method: "POST",
+  return apiRequest('/api/events', {
+    method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
@@ -40,7 +39,7 @@ export function createEvent(token, body) {
 
 export function updateEvent(token, id, body) {
   return apiRequest(`/api/events/${id}`, {
-    method: "PATCH",
+    method: 'PATCH',
     headers: authHeaders(token),
     body: JSON.stringify(body),
   });
@@ -48,14 +47,14 @@ export function updateEvent(token, id, body) {
 
 export function deleteEvent(token, id) {
   return apiRequest(`/api/events/${id}`, {
-    method: "DELETE",
+    method: 'DELETE',
     headers: authHeaders(token),
   });
 }
 
 export function respondToInvitation(token, id, status) {
   return apiRequest(`/api/events/${id}/invitation`, {
-    method: "PATCH",
+    method: 'PATCH',
     headers: authHeaders(token),
     body: JSON.stringify({ status }),
   });
@@ -63,7 +62,7 @@ export function respondToInvitation(token, id, status) {
 
 export function inviteToEvent(token, id, email) {
   return apiRequest(`/api/events/${id}/invitees`, {
-    method: "POST",
+    method: 'POST',
     headers: authHeaders(token),
     body: JSON.stringify({ email }),
   });
@@ -71,7 +70,7 @@ export function inviteToEvent(token, id, email) {
 
 export function revokeInvitation(token, id, email) {
   return apiRequest(`/api/events/${id}/invitees/${encodeURIComponent(email)}`, {
-    method: "DELETE",
+    method: 'DELETE',
     headers: authHeaders(token),
   });
 }

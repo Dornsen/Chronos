@@ -1,10 +1,10 @@
-import "../styles/search.css";
-import HighlightedText from "./HighlightedText";
-import { EVENT_CATEGORIES, EVENT_CATEGORY_LABELS } from "../utils/constants";
-import { formatShortDate, formatTimeRange, isPast } from "../utils/dates";
+import '../styles/search.css';
+import HighlightedText from './HighlightedText';
+import { EVENT_CATEGORIES, EVENT_CATEGORY_LABELS } from '../utils/constants';
+import { formatShortDate, formatTimeRange, isPast } from '../utils/dates';
 
 const TYPE_OPTIONS = [
-  { value: "", label: "All" },
+  { value: '', label: 'All' },
   ...EVENT_CATEGORIES.map((value) => ({
     value,
     label: EVENT_CATEGORY_LABELS[value],
@@ -36,13 +36,15 @@ export default function SearchOverlay({ search }) {
   } = search;
 
   return (
-    // клік по затемненню закриває пошук
+    // клік по затемненню закриває пошук (з клавіатури — Esc)
     <div
       className="search-backdrop"
+      role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeSearch();
       }}
     >
+      {/* Esc і стрілки обробляються на всьому діалозі */}
       <div
         className="search"
         role="dialog"
@@ -58,6 +60,7 @@ export default function SearchOverlay({ search }) {
             aria-label="Search events"
             autoComplete="off"
             maxLength={100}
+            // пошук відкривається, щоб одразу друкувати
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -76,7 +79,7 @@ export default function SearchOverlay({ search }) {
               <button
                 className="search__chip"
                 type="button"
-                key={option.value || "all"}
+                key={option.value || 'all'}
                 data-category={option.value || undefined}
                 aria-pressed={category === option.value}
                 onClick={() => setCategory(option.value)}
@@ -118,7 +121,11 @@ export default function SearchOverlay({ search }) {
             {loading && <p className="search__status">Searching…</p>}
 
             {hasQuery && !loading && !error && (
-              <p className="search__count">{results.length} results</p>
+              <p className="search__count">
+                {results.length}
+                {' '}
+                results
+              </p>
             )}
 
             <ul className="search__results">
@@ -130,7 +137,7 @@ export default function SearchOverlay({ search }) {
                     aria-current={index === activeIndex}
                     onClick={() => {
                       // на телефоні панелі деталей немає, тож тап одразу відкриває подію
-                      if (window.matchMedia("(max-width: 720px)").matches) open(event);
+                      if (window.matchMedia('(max-width: 720px)').matches) open(event);
                       else setActiveIndex(index);
                     }}
                     onDoubleClick={() => open(event)}
@@ -150,14 +157,16 @@ export default function SearchOverlay({ search }) {
                           className="result__icon"
                           data-category={event.category}
                           aria-hidden="true"
-                        ></span>
+                        />
                         <span className="result__name">
                           <HighlightedText text={event.name} query={query} />
                         </span>
                       </span>
 
                       <span className="result__calendar">
-                        {calendarName(event.calendar)} calendar
+                        {calendarName(event.calendar)}
+                        {' '}
+                        calendar
                       </span>
                     </span>
                   </button>
@@ -174,7 +183,10 @@ export default function SearchOverlay({ search }) {
             {activeEvent && (
               <article className="detail">
                 <p className="detail__when">
-                  {formatShortDate(activeEvent)} ·{" "}
+                  {formatShortDate(activeEvent)}
+                  {' '}
+                  ·
+                  {' '}
                   {formatTimeRange(activeEvent)}
                 </p>
 
@@ -185,8 +197,11 @@ export default function SearchOverlay({ search }) {
                     className="detail__icon"
                     data-category={activeEvent.category}
                     aria-hidden="true"
-                  ></span>
-                  {EVENT_CATEGORY_LABELS[activeEvent.category]} ·{" "}
+                  />
+                  {EVENT_CATEGORY_LABELS[activeEvent.category]}
+                  {' '}
+                  ·
+                  {' '}
                   {calendarName(activeEvent.calendar)}
                 </p>
 

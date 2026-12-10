@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-import "../styles/settings.css";
-import { useProfileForm } from "../hooks/useProfileForm";
-import { getInitials } from "../utils/calendars";
+import '../styles/settings.css';
+import { useProfileForm } from '../hooks/useProfileForm';
+import { useDeleteAccountForm, usePasswordForm } from '../hooks/useAccountForms';
+import { getInitials } from '../utils/calendars';
 
 export default function Settings() {
   const {
@@ -16,6 +17,9 @@ export default function Settings() {
     dirty,
     user,
   } = useProfileForm();
+
+  const password = usePasswordForm();
+  const removal = useDeleteAccountForm();
 
   const avatarUrl = values.avatar.trim();
 
@@ -92,7 +96,7 @@ export default function Settings() {
             className="field__input"
             id="profile-email"
             type="email"
-            value={user?.email ?? ""}
+            value={user?.email ?? ''}
             readOnly
           />
         </div>
@@ -142,10 +146,120 @@ export default function Settings() {
           type="submit"
           disabled={submitting || !dirty}
         >
-          {submitting ? "Saving…" : "Save"}
+          {submitting ? 'Saving…' : 'Save'}
         </button>
 
         {saved && <p className="settings__saved">Saved</p>}
+      </form>
+
+      <form className="settings__form" onSubmit={password.handleSubmit} noValidate>
+        <h2 className="settings__subtitle">Password</h2>
+
+        {password.error && !Object.keys(password.fieldErrors).length && (
+          <p className="settings__error" role="alert">
+            {password.error}
+          </p>
+        )}
+
+        <div className="field">
+          <label className="field__label" htmlFor="current-password">
+            Current password
+          </label>
+          <input
+            className="field__input"
+            id="current-password"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            value={password.values.currentPassword}
+            onChange={password.handleChange}
+            aria-invalid={Boolean(password.fieldErrors.currentPassword)}
+            aria-describedby={password.fieldErrors.currentPassword ? 'current-password-error' : undefined}
+          />
+          {password.fieldErrors.currentPassword && (
+            <span className="field__error" id="current-password-error">
+              {password.fieldErrors.currentPassword}
+            </span>
+          )}
+        </div>
+
+        <div className="field">
+          <label className="field__label" htmlFor="new-password">
+            New password
+          </label>
+          <input
+            className="field__input"
+            id="new-password"
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={password.values.newPassword}
+            onChange={password.handleChange}
+            aria-invalid={Boolean(password.fieldErrors.newPassword)}
+            aria-describedby={password.fieldErrors.newPassword ? 'new-password-error' : undefined}
+          />
+          {password.fieldErrors.newPassword && (
+            <span className="field__error" id="new-password-error">
+              {password.fieldErrors.newPassword}
+            </span>
+          )}
+        </div>
+
+        <button
+          className="button"
+          type="submit"
+          disabled={password.submitting
+            || !password.values.currentPassword || !password.values.newPassword}
+        >
+          {password.submitting ? 'Saving…' : 'Change password'}
+        </button>
+
+        {password.saved && <p className="settings__saved" role="status">Password changed</p>}
+      </form>
+
+      <form
+        className="settings__form settings__form--danger"
+        onSubmit={removal.handleSubmit}
+        noValidate
+      >
+        <h2 className="settings__subtitle">Delete account</h2>
+
+        {removal.error && !Object.keys(removal.fieldErrors).length && (
+          <p className="settings__error" role="alert">
+            {removal.error}
+          </p>
+        )}
+
+        <div className="field">
+          <label className="field__label" htmlFor="delete-password">
+            Password
+          </label>
+          <input
+            className="field__input"
+            id="delete-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={removal.values.password}
+            onChange={removal.handleChange}
+            aria-invalid={Boolean(removal.fieldErrors.password)}
+            aria-describedby={removal.fieldErrors.password ? 'delete-password-error' : undefined}
+          />
+          {removal.fieldErrors.password && (
+            <span className="field__error" id="delete-password-error">
+              {removal.fieldErrors.password}
+            </span>
+          )}
+        </div>
+
+        <button
+          className="button button--danger"
+          type="submit"
+          disabled={removal.submitting || !removal.values.password}
+        >
+          {removal.submitting ? 'Deleting…' : 'Delete account'}
+        </button>
       </form>
     </main>
   );

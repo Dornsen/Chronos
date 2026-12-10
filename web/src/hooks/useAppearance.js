@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import { THEMES, LIGHT_SYSTEM_THEME, DARK_SYSTEM_THEME } from "../utils/themes";
-import { applyAppTheme, getAppTheme, setAppTheme } from "../theme/themes";
-import "../styles/themes.css";
+import { THEMES, LIGHT_SYSTEM_THEME, DARK_SYSTEM_THEME } from '../utils/themes';
+import { applyAppTheme, getAppTheme, setAppTheme } from '../theme/themes';
+import '../styles/themes.css';
 
-const STORAGE_KEY = "chronos.appearance";
+const STORAGE_KEY = 'chronos.appearance';
 
 const DEFAULTS = {
   theme: DARK_SYSTEM_THEME,
@@ -16,11 +16,13 @@ const DEFAULTS = {
 
 function load() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     // тема спільна з календарними сторінками: null = "Follow system"
     const appTheme = getAppTheme();
     const theme = THEMES.some((t) => t.id === appTheme) ? appTheme : DEFAULTS.theme;
-    return { ...DEFAULTS, ...parsed, theme, followSystem: !appTheme };
+    return {
+      ...DEFAULTS, ...parsed, theme, followSystem: !appTheme,
+    };
   } catch {
     return DEFAULTS;
   }
@@ -42,20 +44,18 @@ export function applyAppearanceFlags() {
 export function useAppearance({ manageTheme = true } = {}) {
   const [settings, setSettings] = useState(load);
   const [systemLight, setSystemLight] = useState(
-    () => window.matchMedia("(prefers-color-scheme: light)").matches
+    () => window.matchMedia('(prefers-color-scheme: light)').matches,
   );
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const media = window.matchMedia('(prefers-color-scheme: light)');
     const onChange = (e) => setSystemLight(e.matches);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
   }, []);
 
-  const activeTheme =
-    settings.followSystem
-      ? (systemLight ? LIGHT_SYSTEM_THEME : DARK_SYSTEM_THEME)
-      : settings.theme;
+  const systemTheme = systemLight ? LIGHT_SYSTEM_THEME : DARK_SYSTEM_THEME;
+  const activeTheme = settings.followSystem ? systemTheme : settings.theme;
 
   useEffect(() => {
     if (manageTheme) applyAppTheme(settings.followSystem ? null : settings.theme);

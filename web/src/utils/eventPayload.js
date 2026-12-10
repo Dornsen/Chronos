@@ -1,8 +1,11 @@
-import { toApiDateTime } from "./dates";
+import { toReminderMinutes } from './constants';
+import { toApiDateTime } from './dates';
 
 // Значення форми -> тіло POST /api/events
 export function buildEventPayload(values) {
-  const { calendar, category, name, description, allDay, start, end, location, color } = values;
+  const {
+    calendar, category, name, description, allDay, start, end, location, color, reminder,
+  } = values;
 
   const payload = {
     calendar,
@@ -15,8 +18,10 @@ export function buildEventPayload(values) {
 
   if (description.trim()) payload.description = description.trim();
   if (color) payload.color = color;
+  const reminderMinutes = toReminderMinutes(reminder);
+  if (reminderMinutes !== null) payload.reminderMinutes = reminderMinutes;
 
-  if (category === "arrangement") {
+  if (category === 'arrangement') {
     if (end) payload.end = allDay ? end : toApiDateTime(end);
     if (location.trim()) payload.location = location.trim();
   }
@@ -27,7 +32,7 @@ export function buildEventPayload(values) {
 export function buildSearchParams({ q, categories, calendars }) {
   return {
     q: q.trim(),
-    categories: categories.join(","),
-    calendars: calendars.join(","),
+    categories: categories.join(','),
+    calendars: calendars.join(','),
   };
 }

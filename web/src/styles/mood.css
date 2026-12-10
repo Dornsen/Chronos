@@ -1,0 +1,193 @@
+/* Mood tracker: ensō rings, check-in card, year mood map, day page bits */
+
+/* ---------- ring ---------- */
+.ring { display: block; flex: none; overflow: visible; }
+.ring__arc { fill: none; stroke: var(--ring-color, var(--c-accent)); stroke-width: 2.6; stroke-linecap: round; }
+.ring__inner { fill: none; stroke: var(--ring-color, var(--c-accent)); stroke-width: 0.6; stroke-linecap: round; opacity: 0.5; }
+.ring__dot { fill: var(--ring-color, var(--c-accent)); }
+.ring--empty .ring__arc { stroke: var(--c-faint); stroke-width: 1.2; }
+
+/* ---------- month grid ---------- */
+.mmood {
+  position: absolute; top: 6px; right: 12px; z-index: 1;
+  display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 0; background: transparent; cursor: pointer;
+}
+.mmood:not(.is-set) { opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.month__cell:hover .mmood, .mmood:focus-visible { opacity: 1; }
+.mmood:hover .ring--empty .ring__arc { stroke: var(--c-accent); }
+.month__cell.is-outside .mmood.is-set { opacity: 0.55; }
+@media (hover: none) { .mmood:not(.is-set) { display: none; } }
+
+.mfold {
+  position: absolute; right: 0; top: 0; z-index: 1; width: 0; height: 0;
+  border-top: 11px solid var(--c-mute); border-left: 11px solid transparent;
+}
+.mfold--link { width: 22px; height: 22px; border: 0; background: linear-gradient(225deg, var(--c-mute) 0 50%, transparent 50%) no-repeat right top / 11px 11px; }
+.mfold--link:hover { background-image: linear-gradient(225deg, var(--c-accent) 0 50%, transparent 50%); }
+.mday { position: relative; }
+.mday .mfold { border-top-width: 8px; border-left-width: 8px; }
+.mday__mood { position: absolute; left: 3px; top: 3px; }
+.month__cell.is-outside .mday__mood { opacity: 0.55; }
+
+/* phones: mood of the picked day above its agenda */
+.agenda__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.agenda__daylink { font-size: var(--fs-xs); color: var(--c-mute); text-decoration: none; padding: 6px 0 6px 12px; }
+.agenda__daylink:hover { color: var(--c-accent-text); }
+.agenda__mood {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 44px; margin-bottom: var(--space-3);
+  padding: 0 var(--space-3); border: 1px dashed color-mix(in srgb, var(--c-fg) 30%, transparent);
+  background: transparent; color: var(--c-fg); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer;
+}
+
+/* ---------- check-in card (paper) ---------- */
+.stage--checkin { grid-template-columns: minmax(0, 1fr) 310px; }
+.panel--checkin { overflow: auto; }
+.popover--checkin { width: 330px; }
+
+.checkin {
+  --ring-color: var(--c-on-paper);
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column;
+  min-height: 100%; padding: 18px 20px 18px;
+  background: var(--c-paper); color: var(--c-on-paper);
+}
+.checkin :focus-visible { outline: 2px solid var(--c-on-paper); outline-offset: 2px; }
+.checkin__glow {
+  position: absolute; z-index: -1; left: -80px; top: 110px; width: 320px; height: 260px; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--c-accent) 95%, transparent) 0%, transparent 70%);
+  filter: blur(18px);
+}
+.checkin__top { display: flex; align-items: center; gap: var(--space-3); color: var(--c-on-paper); font-size: 11px; }
+.checkin__top > :first-child { flex: 1; }
+.checkin__day { color: inherit; text-decoration: none; letter-spacing: var(--ls-caps); }
+.checkin__day:hover { text-decoration: underline; }
+.checkin__close {
+  width: 28px; height: 28px; margin: -6px -8px -6px 0; border: 0; background: transparent; color: inherit;
+  font-size: 18px; line-height: 1; cursor: pointer;
+}
+
+.checkin__big { position: relative; height: 170px; margin-top: 2px; }
+.checkin__ring { position: absolute; left: 0; top: 10px; transition: all 0.45s var(--ease); }
+.checkin__ring--blur { left: 14px; top: 22px; filter: blur(9px); opacity: 0.35; }
+.checkin__big.is-empty .checkin__ring .ring__arc { stroke: color-mix(in srgb, var(--c-on-paper) 60%, transparent); stroke-width: 0.9; }
+.checkin__word {
+  position: absolute; left: 156px; top: 62px; right: 0;
+  font-family: var(--font-display); font-size: 30px; line-height: 1; letter-spacing: -0.02em;
+}
+.checkin__big:not(.is-empty) .checkin__word { justify-self: start; width: max-content; max-width: calc(100% - 156px); background: var(--c-accent); color: var(--c-on-accent); padding: 0 5px; }
+.checkin__big.is-empty .checkin__word { font-size: 22px; color: color-mix(in srgb, var(--c-on-paper) 70%, transparent); }
+
+.checkin__levels { border: 0; margin: 0; padding: 0; min-width: 0; }
+.checkin__q { padding: 0; margin-bottom: 12px; font-family: var(--font-display); font-size: 20px; line-height: 1.1; letter-spacing: -0.01em; }
+.checkin__opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.checkin__opt {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 0 6px; cursor: pointer; font-size: 11px;
+}
+.checkin__opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.checkin__opt:hover { background: color-mix(in srgb, var(--c-on-paper) 6%, transparent); }
+.checkin__opt:focus-within { outline: 2px solid var(--c-on-paper); outline-offset: 2px; }
+.checkin__opt.is-on { background: var(--c-accent); color: var(--c-on-accent); box-shadow: inset 0 0 0 1px var(--c-on-paper); --ring-color: var(--c-on-accent); }
+
+.checkin__block { margin-top: 18px; }
+.checkin__label { display: block; margin-bottom: 8px; color: var(--c-on-paper); font-size: 11px; }
+.checkin__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.checkin__chip {
+  height: 30px; padding: 0 10px; border: 1px solid var(--c-on-paper);
+  background: transparent; color: var(--c-on-paper); font: inherit; font-size: var(--fs-xs); cursor: pointer;
+}
+.checkin__chip[aria-pressed="true"] { background: var(--c-on-paper); color: var(--c-paper); }
+.checkin__note {
+  display: block; width: 100%; padding: 8px 10px; resize: vertical; min-height: 64px;
+  border: 1px solid var(--c-on-paper); background: transparent; color: var(--c-on-paper);
+  font: inherit; font-size: var(--fs-xs); line-height: 1.5;
+}
+.checkin__note::placeholder { color: color-mix(in srgb, var(--c-on-paper) 70%, transparent); opacity: 1; }
+.checkin__error { margin: 12px 0 0; font-size: var(--fs-xs); }
+.checkin__actions { display: flex; gap: 8px; margin-top: auto; padding-top: 18px; }
+.checkin__btn {
+  flex: 1; height: 40px; border: 1px solid var(--c-on-paper); background: transparent; color: var(--c-on-paper);
+  font: inherit; font-size: var(--fs-xs); cursor: pointer;
+}
+.checkin__btn--save { border-color: var(--c-on-paper); background: var(--c-on-paper); color: var(--c-paper); }
+.checkin__btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- year: layer switch ---------- */
+.layers { display: flex; border: 1px solid color-mix(in srgb, var(--c-fg) 20%, transparent); }
+.layers__btn {
+  height: 30px; padding: 0 12px; border: 0; background: transparent; color: var(--c-mute);
+  font: inherit; font-size: var(--fs-xs); letter-spacing: 0.1em; cursor: pointer;
+}
+.layers__btn:hover { color: var(--c-fg); }
+.layers__btn.is-on { background: var(--c-fg); color: var(--c-bg); }
+
+/* ---------- year: mood map ---------- */
+.moodyear {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4) var(--space-10);
+  align-content: start;
+}
+.moodmap { min-width: 0; }
+.moodmap__row {
+  display: grid; grid-template-columns: 76px repeat(31, minmax(0, 1fr)); align-items: center;
+  width: 100%; height: 46px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
+  opacity: calc(1 - min(var(--dist, 0), 2) * 0.19); transition: opacity 0.4s var(--ease);
+}
+.moodmap__row.is-focus { opacity: 1; }
+.moodmap__head { height: 28px; cursor: default; font-size: var(--fs-xs); color: var(--c-mute); text-align: center; opacity: 1; }
+.moodmap__name {
+  justify-self: start; padding: 0 5px;
+  font-family: var(--font-display); font-size: 22px; line-height: 1; letter-spacing: -0.02em; color: var(--c-faint);
+  filter: blur(calc(min(var(--dist, 0), 4) * var(--blur-step) * 0.5));
+  transition: filter 0.4s var(--ease), background 0.4s var(--ease), color 0.4s var(--ease);
+}
+.moodmap__row.is-focus .moodmap__name { background: var(--c-accent); color: var(--c-on-accent); }
+.moodmap__day { display: flex; align-items: center; justify-content: center; height: 100%; }
+.moodmap__miss { width: 4px; height: 4px; border-radius: 50%; background: var(--c-faint); }
+
+.moodstats { min-width: 0; }
+.moodstats__head { display: flex; justify-content: space-between; }
+.moodstats__big { position: relative; height: 150px; margin-top: 10px; }
+.moodstats__ring { position: absolute; left: 0; top: 4px; }
+.moodstats__ring--blur { left: 14px; top: 14px; filter: blur(10px); opacity: 0.45; }
+.moodstats__word { position: absolute; left: 150px; top: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.moodstats__level { font-family: var(--font-display); font-size: 30px; line-height: 1; letter-spacing: -0.02em; background: var(--c-accent); color: var(--c-on-accent); padding: 0 5px; }
+.moodstats__level.is-empty { background: none; color: var(--c-mute); padding: 0; font-size: 22px; }
+.moodstats__avg { font-size: var(--fs-xs); color: var(--c-mute); }
+.moodstats__dist { list-style: none; margin: 6px 0 0; padding: 0; --ring-color: var(--c-fg); }
+.moodstats__dist li {
+  display: grid; grid-template-columns: 24px 62px minmax(0, 1fr) 28px; gap: 10px; align-items: center;
+  height: 30px; border-top: 1px solid var(--c-line); font-size: var(--fs-xs);
+}
+.moodstats__w { color: var(--c-mute); }
+.moodstats__bar { position: relative; height: 6px; background: color-mix(in srgb, var(--c-fg) 8%, transparent); }
+.moodstats__bar > span { position: absolute; inset: 0 auto 0 0; background: var(--c-accent); }
+.moodstats__n { text-align: right; }
+.moodstats__cals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 26px; }
+.moodstats__cal .caps { text-transform: uppercase; }
+.moodstats__calname { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--fs-sm); }
+.moodstats__sq { width: 10px; height: 10px; flex: none; }
+.moodstats__delta { margin-top: 8px; font-family: var(--font-display); font-size: 30px; line-height: 1; }
+.moodyear__totals { grid-column: 1 / -1; margin-top: var(--space-4); }
+.moodyear__best { background: var(--c-accent); color: var(--c-on-accent); padding: 0 4px; }
+
+@media (max-width: 1100px) {
+  .moodyear { grid-template-columns: minmax(0, 1fr) 280px; column-gap: var(--space-6); }
+}
+@media (max-width: 860px) {
+  .moodyear { grid-template-columns: minmax(0, 1fr); }
+  .moodstats { max-width: 420px; }
+}
+.moodmap__day > svg { width: min(19px, 92%); height: auto; }
+@media (max-width: 640px) {
+  .moodmap__row { grid-template-columns: 34px repeat(31, minmax(0, 1fr)); height: 26px; }
+  .moodmap__head { height: 20px; font-size: 9px; }
+  .moodmap__name { font-size: 12px; padding: 0 3px; }
+  .moodmap__miss { width: 3px; height: 3px; }
+  .moodstats__ring { width: 100px; height: 100px; }
+  .moodstats__big { height: 120px; }
+  .moodstats__word { left: 120px; top: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkin__ring, .moodmap__row, .moodmap__name, .mmood { transition: none; }
+}

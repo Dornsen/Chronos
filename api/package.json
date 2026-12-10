@@ -6,9 +6,7 @@
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "lint": "eslint src test",
-    "lint:fix": "eslint src test --fix"
+    "dev": "node --watch src/server.js"
   },
   "keywords": [],
   "author": "",
@@ -25,10 +23,5 @@
     "mongoose": "^9.12.2",
     "morgan": "^1.12.1",
     "nodemailer": "^10.6.2"
-  },
-  "devDependencies": {
-    "eslint": "^8.57.1",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-plugin-import": "^2.32.0"
   }
 }

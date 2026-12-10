@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { inviteToEvent, revokeInvitation } from "../api/events";
-import { useAuth } from "../context/AuthContext";
+import { inviteToEvent, revokeInvitation } from '../api/events';
+import { useAuth } from '../context/AuthContext';
 
 export function useEventInvitees(event, { onChanged } = {}) {
   const { token } = useAuth();
   const [invitees, setInvitees] = useState(event?.invitees ?? []);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function add(email) {
-    setError("");
+    setError('');
     const data = await inviteToEvent(token, event._id, email);
     setInvitees(data.event.invitees);
     onChanged?.(data.event);
@@ -17,7 +17,7 @@ export function useEventInvitees(event, { onChanged } = {}) {
   }
 
   async function revoke(email) {
-    setError("");
+    setError('');
     try {
       const data = await revokeInvitation(token, event._id, email);
       setInvitees(data.event.invitees);
@@ -27,5 +27,7 @@ export function useEventInvitees(event, { onChanged } = {}) {
     }
   }
 
-  return { invitees, add, revoke, error };
+  return {
+    invitees, add, revoke, error,
+  };
 }

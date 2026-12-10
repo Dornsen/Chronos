@@ -1,15 +1,16 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-import "../styles/event-form.css";
-import DateTimeField from "../components/DateTimeField";
-import EventInvitees from "../components/EventInvitees";
-import EventMark from "../components/EventMark";
+import '../styles/event-form.css';
+import DateTimeField from '../components/DateTimeField';
+import EventInvitees from '../components/EventInvitees';
+import EventMark from '../components/EventMark';
 import {
   CALENDAR_COLOR_OPTIONS,
   EVENT_CATEGORIES,
   EVENT_CATEGORY_LABELS,
-} from "../utils/constants";
-import { useEventForm } from "../hooks/useEventForm";
+  REMINDER_OPTIONS,
+} from '../utils/constants';
+import { useEventForm } from '../hooks/useEventForm';
 
 export default function EventCreate() {
   const {
@@ -29,9 +30,9 @@ export default function EventCreate() {
     created,
   } = useEventForm();
 
-  const isArrangement = values.category === "arrangement";
+  const isArrangement = values.category === 'arrangement';
   const calendar = writableCalendars.find((c) => c._id === values.calendar);
-  const previewColor = values.color || calendar?.color || "var(--c-accent)";
+  const previewColor = values.color || calendar?.color || 'var(--c-accent)';
 
   return (
     <main className="event-form">
@@ -43,7 +44,7 @@ export default function EventCreate() {
             {EVENT_CATEGORIES.map((category) => (
               <label
                 key={category}
-                className={`event-form__type ${values.category === category ? "is-on" : ""}`}
+                className={`event-form__type ${values.category === category ? 'is-on' : ''}`}
               >
                 <input
                   form="event-form"
@@ -98,7 +99,7 @@ export default function EventCreate() {
 
           <div className="field">
             <label className="field__label" htmlFor="start">
-              {isArrangement ? "Start" : "Date"}
+              {isArrangement ? 'Start' : 'Date'}
             </label>
             <DateTimeField
               id="start"
@@ -164,14 +165,36 @@ export default function EventCreate() {
             )}
           </div>
 
-          <fieldset className="field event-form__colors">
+          <div className="field">
+            <label className="field__label" htmlFor="reminder">
+              Email reminder
+            </label>
+            <select
+              className="field__input"
+              id="reminder"
+              name="reminder"
+              value={values.reminder}
+              onChange={handleChange}
+            >
+              {REMINDER_OPTIONS.map((option) => (
+                <option key={option.value || 'none'} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.reminderMinutes && (
+              <span className="field__error">{fieldErrors.reminderMinutes}</span>
+            )}
+          </div>
+
+          <fieldset className="field event-form__colors event-form__wide">
             <legend className="field__label">Event color</legend>
             <div className="event-form__swatches">
-              {[{ value: "", label: "Calendar color" }, ...CALENDAR_COLOR_OPTIONS].map((option) => (
+              {[{ value: '', label: 'Calendar color' }, ...CALENDAR_COLOR_OPTIONS].map((option) => (
                 <label
-                  key={option.value || "calendar"}
-                  className={`event-form__swatch ${values.color === option.value ? "is-on" : ""}`}
-                  style={{ "--swatch": option.value || calendar?.color || "transparent" }}
+                  key={option.value || 'calendar'}
+                  className={`event-form__swatch ${values.color === option.value ? 'is-on' : ''}`}
+                  style={{ '--swatch': option.value || calendar?.color || 'transparent' }}
                   title={option.label}
                 >
                   <input
@@ -237,12 +260,12 @@ export default function EventCreate() {
             <p className="event-form__preview-label">Preview</p>
             <div className="event-form__card">
               <p className="event-form__when">{previewWhen(values)}</p>
-              <p className="event-form__name">{values.name.trim() || "Untitled"}</p>
+              <p className="event-form__name">{values.name.trim() || 'Untitled'}</p>
               <p className="event-form__meta">
                 <EventMark category={values.category} color={previewColor} />
                 {EVENT_CATEGORY_LABELS[values.category]}
                 {calendar && ` · ${calendar.name}`}
-                {invitees.length > 0 && ` · ${invitees.length} guest${invitees.length > 1 ? "s" : ""}`}
+                {invitees.length > 0 && ` · ${invitees.length} guest${invitees.length > 1 ? 's' : ''}`}
               </p>
             </div>
           </section>
@@ -254,7 +277,9 @@ export default function EventCreate() {
             <ul>
               {created.failures.map((f) => (
                 <li key={f.email}>
-                  {f.email}: {f.message}
+                  {f.email}
+                  :
+                  {f.message}
                 </li>
               ))}
             </ul>
@@ -274,7 +299,7 @@ export default function EventCreate() {
               submitting || writableCalendars.length === 0 || Boolean(created)
             }
           >
-            {submitting ? "Creating…" : "Create event"}
+            {submitting ? 'Creating…' : 'Create event'}
           </button>
         </div>
       </form>
@@ -282,18 +307,20 @@ export default function EventCreate() {
   );
 }
 
-const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 // "WED 18 NOV · 15:00–16:30" from the form values
-function previewWhen({ start, end, allDay, category }) {
-  if (!start) return "Pick a date";
+function previewWhen({
+  start, end, allDay, category,
+}) {
+  if (!start) return 'Pick a date';
   const s = new Date(allDay ? `${start}T00:00` : start);
-  if (Number.isNaN(s.getTime())) return "Pick a date";
+  if (Number.isNaN(s.getTime())) return 'Pick a date';
   const day = `${DOW[s.getDay()]} ${s.getDate()} ${MON[s.getMonth()]}`;
   if (allDay) return `${day} · all day`;
-  const time = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const time = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const e = end ? new Date(end) : null;
-  if (category === "arrangement" && e && !Number.isNaN(e.getTime()) && e > s) return `${day} · ${time(s)}–${time(e)}`;
+  if (category === 'arrangement' && e && !Number.isNaN(e.getTime()) && e > s) return `${day} · ${time(s)}–${time(e)}`;
   return `${day} · ${time(s)}`;
 }

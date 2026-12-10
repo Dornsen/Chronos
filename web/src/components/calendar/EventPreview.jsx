@@ -1,22 +1,24 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { deleteEvent, respondToInvitation, updateEvent } from "../../api/events";
-import { useAuth } from "../../context/AuthContext";
-import { whenLabel } from "../../lib/events";
-import { CALENDAR_COLOR_OPTIONS } from "../../utils/constants";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { deleteEvent, respondToInvitation, updateEvent } from '../../api/events';
+import { useAuth } from '../../context/AuthContext';
+import { whenLabel } from '../../lib/events';
+import { CALENDAR_COLOR_OPTIONS, reminderLabel } from '../../utils/constants';
 
-const TYPE_LABEL = { arrangement: "EVENT", reminder: "REMINDER", task: "TASK" };
+const TYPE_LABEL = { arrangement: 'EVENT', reminder: 'REMINDER', task: 'TASK' };
 
 // Event details card: side panel in week view, popover in month view.
-export default function EventPreview({ event, calendarName, onClose, onChanged, onEdit }) {
+export default function EventPreview({
+  event, calendarName, onClose, onChanged, onEdit,
+}) {
   const { token } = useAuth();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   async function handleDelete() {
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await deleteEvent(token, event._id);
       onChanged?.({ deleted: event._id });
@@ -29,7 +31,7 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
 
   async function run(request) {
     setBusy(true);
-    setError("");
+    setError('');
     try {
       await request();
       onChanged?.({ updated: event._id });
@@ -66,7 +68,7 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
       <div className="preview__title-wrap">
         <div className="preview__echo" aria-hidden="true">{event.name}</div>
         <h2 id={titleId} className="preview__title">
-          <span className={event.category === "task" && event.done ? "is-done" : ""}>{event.name}</span>
+          <span className={event.category === 'task' && event.done ? 'is-done' : ''}>{event.name}</span>
         </h2>
         <div className="preview__echo preview__echo--below" aria-hidden="true">{event.name}</div>
       </div>
@@ -74,9 +76,12 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
       <div className="preview__body">
         {event.description && <p className="preview__note">{event.description}</p>}
         {event.location && <p className="preview__note">{event.location}</p>}
+        {event.reminderMinutes != null && (
+          <p className="preview__note">{`Email reminder: ${reminderLabel(event.reminderMinutes)}`}</p>
+        )}
         <div className="preview__when">{whenLabel(event)}</div>
 
-        {event.category === "task" && event.canMarkDone && (
+        {event.category === 'task' && event.canMarkDone && (
           <label className="preview__done">
             <input type="checkbox" checked={Boolean(event.done)} onChange={toggleDone} disabled={busy} />
             done
@@ -85,12 +90,12 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
 
         {invitation && (
           <div className="preview__invite" role="group" aria-label="Invitation">
-            <span className="caps">{invitation === "pending" ? "you're invited" : invitation}</span>
+            <span className="caps">{invitation === 'pending' ? "you're invited" : invitation}</span>
             <div className="preview__actions">
-              <button type="button" className="btn btn--outline-paper" onClick={() => answer("declined")} disabled={busy || invitation === "declined"}>
+              <button type="button" className="btn btn--outline-paper" onClick={() => answer('declined')} disabled={busy || invitation === 'declined'}>
                 decline
               </button>
-              <button type="button" className="btn btn--paper" onClick={() => answer("accepted")} disabled={busy || invitation === "accepted"}>
+              <button type="button" className="btn btn--paper" onClick={() => answer('accepted')} disabled={busy || invitation === 'accepted'}>
                 accept
               </button>
             </div>
@@ -139,7 +144,7 @@ export default function EventPreview({ event, calendarName, onClose, onChanged, 
               keep
             </button>
             <button type="button" className="btn btn--paper" onClick={handleDelete} disabled={busy} data-autofocus>
-              {busy ? "deleting…" : "yes, delete"}
+              {busy ? 'deleting…' : 'yes, delete'}
             </button>
           </div>
         )}

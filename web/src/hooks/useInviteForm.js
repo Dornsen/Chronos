@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { validateInvite } from "../utils/formValidation";
-import { useForm } from "./useForm";
+import { validateInvite } from '../utils/formValidation';
+import { useForm } from './useForm';
 
 // Calendar sharing: email + role of the person being added.
 // onInvite({ email, role }) → { calendar, emailSent }
@@ -9,7 +9,7 @@ export function useInviteForm(onInvite) {
   const [emailSent, setEmailSent] = useState(true);
 
   const form = useForm({
-    initialValues: { email: "", role: "viewer" },
+    initialValues: { email: '', role: 'viewer' },
     validate: validateInvite,
     resetOnSuccess: true,
     onSubmit: async (values) => {

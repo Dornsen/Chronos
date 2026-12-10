@@ -39,7 +39,7 @@ function toResponse(err) {
   return null;
 }
 
-// eslint-disable-next-line no-unused-vars
+// Express розпізнає обробник помилок лише за 4 аргументами, тому next лишається
 export function errorHandler(err, req, res, next) {
   const mapped = toResponse(err);
   if (mapped) {

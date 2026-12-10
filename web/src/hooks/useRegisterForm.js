@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState } from 'react';
 
-import { useAuth } from "../context/AuthContext";
-import { DEFAULT_REGION } from "../utils/constants";
-import { validateRegister } from "../utils/formValidation";
-import { useForm } from "./useForm";
-import { useTransitionNavigate } from "./useTransitionNavigate";
+import { useAuth } from '../context/AuthContext';
+import { DEFAULT_REGION } from '../utils/constants';
+import { validateRegister } from '../utils/formValidation';
+import { useForm } from './useForm';
+import { useTransitionNavigate } from './useTransitionNavigate';
 
 export function useRegisterForm({ invite = null } = {}) {
   const { register } = useAuth();
@@ -15,10 +15,10 @@ export function useRegisterForm({ invite = null } = {}) {
 
   const form = useForm({
     initialValues: {
-      name: "",
-      email: invite?.email ?? "",
-      login: "",
-      password: "",
+      name: '',
+      email: invite?.email ?? '',
+      login: '',
+      password: '',
       region: DEFAULT_REGION,
     },
     validate: validateRegister,
@@ -34,7 +34,7 @@ export function useRegisterForm({ invite = null } = {}) {
         setPendingVerification({ login: data.user.login, email: data.user.email });
         return;
       }
-      navigate("/", { replace: true });
+      navigate('/', { replace: true });
     },
   });
 

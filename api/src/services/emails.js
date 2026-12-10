@@ -18,38 +18,140 @@ export function escapeHtml(text) {
     .replaceAll("'", '&#39;');
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', dateStyle: 'full' });
-const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'UTC', dateStyle: 'full', timeStyle: 'short',
-});
-const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', timeStyle: 'short' });
+const dayFormats = new Map();
+// Formatters per time zone: built once, Intl.DateTimeFormat is slow to create.
+function formatters(timeZone) {
+  if (!dayFormats.has(timeZone)) {
+    dayFormats.set(timeZone, {
+      day: new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'full' }),
+      dateTime: new Intl.DateTimeFormat('en-GB', { timeZone, dateStyle: 'full', timeStyle: 'short' }),
+      time: new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'short' }),
+      key: new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }),
+      zone: new Intl.DateTimeFormat('en-GB', { timeZone, timeZoneName: 'short' }),
+    });
+  }
+  return dayFormats.get(timeZone);
+}
+const allDayFormat = formatters('UTC').day;
+
+// "GMT+4" for Asia/Tbilisi, "UTC" for UTC.
+function zoneLabel(f, date) {
+  if (f === formatters('UTC')) return 'UTC';
+  return f.zone.formatToParts(date).find((p) => p.type === 'timeZoneName')?.value || 'UTC';
+}
 
 /**
  * "Saturday 5 December 2026, 08:00 – 09:00 UTC" / "Saturday 5 December 2026 (all day)".
- * The recipient's time zone is unknown, so timed events are shown in UTC.
- * All-day dates are floating, they are the same everywhere.
+ * timeZone: the recipient's zone (user.timezone) when known; otherwise timed events
+ * are shown in UTC. All-day dates are floating, they are the same everywhere.
  */
-export function formatWhen(event) {
+export function formatWhen(event, timeZone = 'UTC') {
   const { start, end, allDay } = event;
-  const sameDay = start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10);
 
   if (allDay) {
+    const sameDay = start.toISOString().slice(0, 10) === end.toISOString().slice(0, 10);
     return sameDay
-      ? `${dayFormat.format(start)} (all day)`
-      : `${dayFormat.format(start)} – ${dayFormat.format(end)} (all day)`;
+      ? `${allDayFormat.format(start)} (all day)`
+      : `${allDayFormat.format(start)} – ${allDayFormat.format(end)} (all day)`;
   }
-  if (start.getTime() === end.getTime()) return `${dateTimeFormat.format(start)} UTC`;
+  let f;
+  try {
+    f = formatters(timeZone || 'UTC');
+  } catch {
+    f = formatters('UTC');
+  }
+  const zone = zoneLabel(f, start);
+  const sameDay = f.key.format(start) === f.key.format(end);
+  if (start.getTime() === end.getTime()) return `${f.dateTime.format(start)} ${zone}`;
   return sameDay
-    ? `${dateTimeFormat.format(start)} – ${timeFormat.format(end)} UTC`
-    : `${dateTimeFormat.format(start)} – ${dateTimeFormat.format(end)} UTC`;
+    ? `${f.dateTime.format(start)} – ${f.time.format(end)} ${zone}`
+    : `${f.dateTime.format(start)} – ${f.dateTime.format(end)} ${zone}`;
 }
 
-function layout(paragraphs, link) {
-  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#111">
-${paragraphs.map((p) => `<p>${p.html}</p>`).join('\n')}
-<p><a href="${escapeHtml(link.url)}" style="display:inline-block;padding:10px 18px;background:#3b82f6;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(link.label)}</a></p>
-<p style="color:#888;font-size:12px">${APP_NAME}</p>
-</div>`;
+/*
+ * Letter in the app's "Focus" look: graphite page, pink accent, paper card.
+ * Mail clients ignore <style> and modern CSS, so everything is tables + inline styles.
+ * Fonts fall back to system ones where web fonts don't load (Gmail, Outlook).
+ */
+const C = {
+  bg: '#1B1A1C',
+  fg: '#F1EEF2',
+  mute: '#BDB8BE',
+  line: '#3A383B',
+  accent: '#F4C8EC',
+  onAccent: '#1B1A1C',
+  paper: '#D9D6D8',
+  onPaper: '#1B1A1C',
+  paperMute: '#57535A',
+};
+const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace";
+const DISPLAY = "'Archivo Black','Arial Black','Helvetica Neue',Arial,sans-serif";
+
+/**
+ * paragraphs: text version (plain) + lead lines in HTML.
+ * card: { kicker, title, rows: [{ label, value }], note } — the HTML layout.
+ */
+function layout(paragraphs, link, card = {}) {
+  const {
+    kicker = '', title = '', rows = [], lead = paragraphs, note = '',
+  } = card;
+  const caps = `font-family:${MONO};font-size:11px;letter-spacing:0.12em;text-transform:uppercase;`;
+  const rowsHtml = rows.map((r, i) => `<tr><td style="padding:${i ? '14px' : '0'} 0 0;">
+<div style="${caps}color:${C.paperMute};">${escapeHtml(r.label)}</div>
+<div style="font-family:${MONO};font-size:15px;line-height:1.5;color:${C.onPaper};padding-top:4px;">${escapeHtml(r.value)}</div>
+</td></tr>`).join('\n');
+
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<title>${escapeHtml(title || APP_NAME)}</title></head>
+<body style="margin:0;padding:0;background:${C.bg};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(paragraphs[0]?.text || '')}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.bg};">
+<tr><td align="center" style="padding:32px 16px 40px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+
+<tr><td style="padding:0 0 36px;font-family:${MONO};font-size:14px;letter-spacing:0.04em;color:${C.fg};">
+<span style="display:inline-block;width:10px;height:10px;border:2px solid ${C.accent};border-top-color:transparent;border-radius:50%;vertical-align:-2px;transform:rotate(-30deg);"></span>&nbsp; chronos/
+</td></tr>
+
+${kicker ? `<tr><td style="${caps}color:${C.mute};padding:0 0 12px;">${escapeHtml(kicker)}</td></tr>` : ''}
+
+${title ? `<tr><td style="padding:0 0 20px;">
+<span style="font-family:${DISPLAY};font-size:34px;line-height:1.25;letter-spacing:-0.02em;color:${C.onAccent};background:${C.accent};padding:0 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone;">${escapeHtml(title)}</span>
+</td></tr>` : ''}
+
+${lead.map((p) => `<tr><td style="padding:0 0 12px;font-family:${MONO};font-size:15px;line-height:1.6;color:${C.fg};">${p.html}</td></tr>`).join('\n')}
+
+${rows.length ? `<tr><td style="padding:12px 0 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.paper};">
+<tr><td style="padding:20px 22px 22px;border-top:3px solid ${C.accent};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+${rowsHtml}
+</table>
+</td></tr></table>
+</td></tr>` : ''}
+
+${note ? `<tr><td style="padding:20px 0 0;font-family:${MONO};font-size:14px;line-height:1.6;color:${C.mute};white-space:pre-line;">${escapeHtml(note)}</td></tr>` : ''}
+
+<tr><td style="padding:28px 0 0;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="background:${C.accent};">
+<a href="${escapeHtml(link.url)}" style="display:inline-block;padding:14px 22px;font-family:${MONO};font-size:14px;font-weight:600;letter-spacing:0.04em;color:${C.onAccent};text-decoration:none;">${escapeHtml(link.label)} &rarr;</a>
+</td></tr></table>
+</td></tr>
+
+<tr><td style="padding:36px 0 0;border-bottom:1px solid ${C.line};"></td></tr>
+<tr><td style="padding:16px 0 0;font-family:${MONO};font-size:12px;line-height:1.6;color:${C.mute};">
+${APP_NAME} &middot; time, in focus.<br>
+If the button doesn't work, open this link:<br>
+<a href="${escapeHtml(link.url)}" style="color:${C.accent};word-break:break-all;">${escapeHtml(link.url)}</a>
+</td></tr>
+
+</table>
+</td></tr></table>
+</body></html>`;
   const text = `${paragraphs.map((p) => p.text).join('\n\n')}\n\n${link.label}: ${link.url}\n\n${APP_NAME}`;
   return { html, text };
 }
@@ -62,9 +164,9 @@ const para = (text, html = escapeHtml(text)) => ({ text, html });
  * registered: the email belongs to a user (link to the event) or not (link to sign up).
  */
 export function invitationEmail({
-  to, event, inviter, registered,
+  to, event, inviter, registered, timeZone,
 }) {
-  const when = formatWhen(event);
+  const when = formatWhen(event, timeZone);
   const paragraphs = [
     para(
       `${inviter.name} invited you to "${event.name}".`,
@@ -82,7 +184,18 @@ export function invitationEmail({
     paragraphs.push(para(`Create a ${APP_NAME} account with this email address to see the event and answer.`));
   }
 
-  return { to, subject: `Invitation: ${event.name}`, ...layout(paragraphs, link) };
+  const rows = [{ label: 'When', value: when }];
+  if (event.location) rows.push({ label: 'Where', value: event.location });
+  const card = {
+    kicker: 'Invitation',
+    title: event.name,
+    lead: [para(`${inviter.name} invited you.`, `<b>${escapeHtml(inviter.name)}</b> invited you.`)],
+    rows,
+    note: [event.description, registered ? '' : `Create a ${APP_NAME} account with ${to} to see the event and answer.`]
+      .filter(Boolean).join('\n\n'),
+  };
+
+  return { to, subject: `Invitation: ${event.name}`, ...layout(paragraphs, link, card) };
 }
 
 // Someone was added to a calendar.
@@ -99,7 +212,14 @@ export function calendarSharedEmail({
   ];
   const link = { label: 'Open the calendar', url: `${env.clientOrigin}/calendar/${calendar._id}` };
 
-  return { to, subject: `${owner.name} shared "${calendar.name}" with you`, ...layout(paragraphs, link) };
+  const card = {
+    kicker: 'Shared calendar',
+    title: calendar.name,
+    lead: [para('', `<b>${escapeHtml(owner.name)}</b> shared this calendar with you.`)],
+    rows: [{ label: 'Your access', value: role === 'editor' ? 'Can edit: add and edit events' : 'Can view: see events' }],
+  };
+
+  return { to, subject: `${owner.name} shared "${calendar.name}" with you`, ...layout(paragraphs, link, card) };
 }
 
 // "in 30 minutes", "in 2 hours", "in 1 day"; "now" when it is (almost) time.
@@ -115,19 +235,20 @@ export function formatTimeLeft(ms) {
 
 // Reminder before an event. now: when the letter is sent (for "starts in ...").
 export function reminderEmail({
-  to, event, calendar, now,
+  to, event, calendar, now, timeZone,
 }) {
   const left = formatTimeLeft(event.start - now);
   const starts = event.category === 'task' ? 'is due' : 'starts';
   const summary = event.allDay
-    ? `"${event.name}" is on ${formatWhen(event)}.`
+    ? `"${event.name}" is on ${formatWhen(event, timeZone)}.`
     : `"${event.name}" ${starts} ${left}.`;
   const summaryHtml = event.allDay
-    ? `<b>${escapeHtml(event.name)}</b> is on ${escapeHtml(formatWhen(event))}.`
+    ? `<b>${escapeHtml(event.name)}</b> is on ${escapeHtml(formatWhen(event, timeZone))}.`
     : `<b>${escapeHtml(event.name)}</b> ${starts} ${left}.`;
+  const when = formatWhen(event, timeZone);
 
   const paragraphs = [para(summary, summaryHtml)];
-  if (!event.allDay) paragraphs.push(para(`When: ${formatWhen(event)}`));
+  if (!event.allDay) paragraphs.push(para(`When: ${when}`));
   if (event.location) paragraphs.push(para(`Where: ${event.location}`));
   paragraphs.push(para(`Calendar: ${calendar.name}`));
   if (event.description) paragraphs.push(para(event.description));
@@ -137,7 +258,18 @@ export function reminderEmail({
     ? `Reminder: ${event.name}`
     : `Reminder: ${event.name} ${left === 'now' ? 'now' : left}`;
 
-  return { to, subject, ...layout(paragraphs, link) };
+  const rows = [{ label: 'When', value: when }];
+  if (event.location) rows.push({ label: 'Where', value: event.location });
+  rows.push({ label: 'Calendar', value: calendar.name });
+  const card = {
+    kicker: event.allDay ? 'Reminder' : `Reminder · ${event.category === 'task' ? 'due' : 'starts'} ${left}`,
+    title: event.name,
+    lead: [],
+    rows,
+    note: event.description || '',
+  };
+
+  return { to, subject, ...layout(paragraphs, link, card) };
 }
 
 // Confirmation of the email address after sign-up.
@@ -152,6 +284,13 @@ export function verificationEmail({
   return {
     to,
     subject: `Confirm your email for ${APP_NAME}`,
-    ...layout(paragraphs, { label: 'Confirm email', url }),
+    ...layout(paragraphs, { label: 'Confirm email', url }, {
+      kicker: 'Almost there',
+      title: 'Confirm your email',
+      lead: [
+        para('', `Hi <b>${escapeHtml(name)}</b>! One click and your ${APP_NAME} account is ready.`),
+        para('', `The link works for ${hours} hours. If you didn't sign up, just ignore this letter.`),
+      ],
+    }),
   };
 }

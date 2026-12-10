@@ -1,11 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link } from 'react-router-dom';
 
-import { useMyInvitations } from "../hooks/useMyInvitations";
-import { normalizeEvent, whenLabel } from "../lib/events";
+import { useMyInvitations } from '../hooks/useMyInvitations';
+import { normalizeEvent, whenLabel } from '../lib/events';
 
 // "Invitations" block of the profile panel: pending event invitations with accept / decline.
 export default function ProfileInvitations({ onNavigate }) {
-  const { invitations, loading, error, busyId, answer } = useMyInvitations();
+  const {
+    invitations, loading, error, busyId, answer,
+  } = useMyInvitations();
 
   return (
     <section className="profile-panel__section" aria-label="Invitations">
@@ -39,14 +41,17 @@ export default function ProfileInvitations({ onNavigate }) {
               </Link>
               <span className="invitation__when">{whenLabel(event)}</span>
               {event.creator?.name && (
-                <span className="invitation__from">from {event.creator.name}</span>
+                <span className="invitation__from">
+                  from
+                  {event.creator.name}
+                </span>
               )}
 
               <div className="invitation__actions">
                 <button
                   className="invitation__decline"
                   type="button"
-                  onClick={() => answer(event._id, "declined")}
+                  onClick={() => answer(event._id, 'declined')}
                   disabled={busy}
                 >
                   Decline
@@ -54,7 +59,7 @@ export default function ProfileInvitations({ onNavigate }) {
                 <button
                   className="invitation__accept"
                   type="button"
-                  onClick={() => answer(event._id, "accepted")}
+                  onClick={() => answer(event._id, 'accepted')}
                   disabled={busy}
                 >
                   Accept

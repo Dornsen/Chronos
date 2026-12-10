@@ -1,0 +1,146 @@
+/* /day/:date — mood of the day, day note, events with notes, calendar notes */
+
+.day { flex: 1; padding-bottom: var(--space-10); }
+.day__nav { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-8); }
+.day__btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; height: 40px; padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 20%, transparent); background: transparent; color: var(--c-fg);
+  font: inherit; font-size: var(--fs-xs); letter-spacing: 0.06em; text-decoration: none; cursor: pointer;
+}
+.day__btn:hover { border-color: color-mix(in srgb, var(--c-fg) 50%, transparent); }
+.day__btn svg { width: 14px; height: 14px; }
+
+.day__grid { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: var(--space-10) 60px; align-items: start; }
+
+/* ---------- left ---------- */
+.day__titlewrap { position: relative; }
+.day__echo {
+  position: absolute; left: 6px; top: 6px; white-space: nowrap; pointer-events: none;
+  font-family: var(--font-display); font-size: 104px; line-height: 1; letter-spacing: -0.05em;
+  color: var(--c-fg); opacity: 0.07; filter: blur(9px);
+}
+.day__title {
+  position: relative; margin: 0;
+  font-family: var(--font-display); font-weight: 400; font-size: 96px; line-height: 0.95; letter-spacing: -0.04em;
+}
+.day__sub { position: relative; margin-top: 10px; font-size: var(--fs-xs); letter-spacing: var(--ls-caps); color: var(--c-mute); }
+
+.day__mood { display: flex; align-items: center; gap: 16px; margin-top: 34px; }
+.day__moodtext { flex: 1; min-width: 0; }
+.day__word {
+  display: inline-block; padding: 0 5px; background: var(--c-accent); color: var(--c-on-accent);
+  font-family: var(--font-display); font-size: 26px; line-height: 1; letter-spacing: -0.02em;
+}
+.day__word.is-empty { background: none; color: var(--c-mute); padding: 0; font-size: 22px; }
+.day__feels { margin-top: 8px; font-size: var(--fs-xs); color: var(--c-mute); }
+
+.daynote {
+  position: relative; overflow: hidden; margin-top: 30px; padding: 16px 20px 14px;
+  background: var(--c-paper); color: var(--c-on-paper);
+}
+.daynote :focus-visible { outline-color: var(--c-on-paper); }
+.daynote__fold {
+  position: absolute; right: 0; top: 0; width: 0; height: 0;
+  border-top: 22px solid var(--c-bg); border-left: 22px solid transparent;
+}
+.daynote__label { margin: 0; font-size: 11px; font-weight: 400; letter-spacing: var(--ls-caps); text-transform: uppercase; }
+.daynote__list { list-style: none; margin: 0; padding: 0; }
+
+/* ---------- notes ---------- */
+.note { margin-top: 10px; }
+.note__text { margin: 0; font-size: var(--fs-sm); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note--paper .note__text { font-size: var(--fs-md); }
+.note__meta {
+  display: flex; align-items: center; gap: var(--space-3); margin-top: 6px;
+  font-size: var(--fs-xs); color: var(--c-mute);
+}
+.note--paper .note__meta { margin-top: 12px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--c-on-paper) 40%, transparent); color: var(--c-on-paper); }
+.note__meta > span { margin-right: auto; }
+.note__meta button, .note__actions button {
+  min-height: 28px; padding: 0 2px; border: 0; background: transparent; color: inherit;
+  font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.note__meta button:hover { color: var(--c-accent-text); }
+.note--paper .note__meta button:hover { color: inherit; text-decoration-thickness: 2px; }
+.note__edit textarea {
+  display: block; width: 100%; padding: 8px 10px; resize: vertical;
+  border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: var(--fs-sm); line-height: 1.5;
+}
+.note__actions { display: flex; justify-content: flex-end; gap: var(--space-4); margin-top: 6px; }
+
+/* ---------- right ---------- */
+.day__label { margin: 0 0 6px; font-size: var(--fs-xs); font-weight: 400; letter-spacing: var(--ls-caps); text-transform: uppercase; color: var(--c-mute); }
+.day__label--gap { margin-top: 26px; }
+.day__empty { margin: 0; padding: 10px 0; border-top: 1px solid var(--c-line); font-size: var(--fs-sm); color: var(--c-mute); }
+.day__error { margin: 0 0 var(--space-3); font-size: var(--fs-xs); color: var(--c-danger, #F0707A); }
+
+.devents, .dcals { list-style: none; margin: 0; padding: 0; }
+.devent { border-top: 1px solid var(--c-line); padding: 6px 0 10px; }
+.devent__row {
+  display: grid; grid-template-columns: 110px 14px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  min-height: 34px; color: var(--c-fg); text-decoration: none; font-size: var(--fs-sm);
+}
+.devent__row:hover .devent__name { text-decoration: underline; text-underline-offset: 3px; }
+.devent__time { color: var(--c-mute); font-size: var(--fs-xs); white-space: nowrap; }
+.devent__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.devent__cal { font-size: var(--fs-xs); color: var(--c-mute); }
+.devent__notes { list-style: none; margin: 4px 0 0 134px; padding: 0; }
+.devent__notes .note, .dcal__notes .note {
+  position: relative; margin-top: 6px; padding: 8px 26px 8px 12px;
+  background: color-mix(in srgb, var(--c-fg) 7%, transparent);
+}
+.devent__notes .note::after, .dcal__notes .note::after {
+  content: ""; position: absolute; right: 0; top: 0;
+  border-top: 11px solid var(--c-mute); border-left: 11px solid transparent;
+}
+.day__add {
+  margin-left: 130px; min-height: 28px; padding: 0 4px; border: 0; background: transparent; color: var(--c-mute);
+  font: inherit; font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.day__add:hover { color: var(--c-accent-text); }
+
+.dcal { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--c-line); }
+.dcal__name { display: flex; align-items: center; gap: 8px; min-width: 0; padding-top: 14px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.dcal__sq { flex: none; width: 10px; height: 10px; }
+.dcal__notes { list-style: none; margin: 0; padding: 0; }
+
+.composer { display: flex; flex-direction: column; gap: 10px; margin-top: 30px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--c-fg) 25%, transparent); }
+.composer__scopes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.composer__scopes .day__label { margin: 0 4px 0 0; }
+.composer__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.composer__chip {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; max-width: 100%; padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 20%, transparent); background: transparent; color: var(--c-mute);
+  font: inherit; font-size: var(--fs-xs); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.composer__chip:hover { color: var(--c-fg); }
+.composer__chip[aria-pressed="true"] { background: var(--c-fg); border-color: var(--c-fg); color: var(--c-bg); }
+.composer__row { display: flex; gap: 8px; }
+.composer__input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--c-fg) 25%, transparent); background: transparent; color: var(--c-fg);
+  font: inherit; font-size: var(--fs-xs);
+}
+.composer__input::placeholder { color: var(--c-mute); opacity: 1; }
+.composer__input:focus { outline: none; border-color: var(--c-accent); }
+.composer__add {
+  height: 40px; padding: 0 18px; border: 0; background: var(--c-accent); color: var(--c-on-accent);
+  font: inherit; font-size: var(--fs-xs); font-weight: 500; cursor: pointer;
+}
+.composer__add:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 1000px) {
+  .day__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .day__title { font-size: 64px; }
+  .day__echo { font-size: 70px; }
+  .day__mood { margin-top: 24px; }
+  .devent__row { grid-template-columns: 96px 12px minmax(0, 1fr); }
+  .devent__cal { display: none; }
+  .devent__notes { margin-left: 0; }
+  .day__add { margin-left: 114px; }
+  .dcal { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .dcal__name { padding-top: 4px; }
+}

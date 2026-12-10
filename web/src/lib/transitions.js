@@ -17,7 +17,7 @@ export function setNavDirection(dir) {
 
 export function withTransition(dir, update) {
   setNavDirection(dir);
-  if (typeof document.startViewTransition !== "function") {
+  if (typeof document.startViewTransition !== 'function') {
     update();
     return;
   }

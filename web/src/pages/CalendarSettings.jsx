@@ -1,15 +1,14 @@
-import "../styles/calendar-settings.css";
-import CalendarGeneralForm from "../components/CalendarGeneralForm";
-import CalendarSharing from "../components/CalendarSharing";
-import CalendarSidebar from "../components/CalendarSidebar";
-import CalendarVisibility from "../components/CalendarVisibility";
-import { HolidaysRegion, HolidaysUpcoming } from "../components/HolidaysSettings";
-import { useAuth } from "../context/AuthContext";
-import { useCalendarSettingsPage } from "../hooks/useCalendarSettingsPage";
-
+import '../styles/calendar-settings.css';
+import CalendarGeneralForm from '../components/CalendarGeneralForm';
+import CalendarSharing from '../components/CalendarSharing';
+import CalendarSidebar from '../components/CalendarSidebar';
+import CalendarVisibility from '../components/CalendarVisibility';
+import { HolidaysRegion, HolidaysUpcoming } from '../components/HolidaysSettings';
+import { useAuth } from '../context/AuthContext';
+import { useCalendarSettingsPage } from '../hooks/useCalendarSettingsPage';
 
 function scrollToSharing() {
-  document.getElementById("sharing")?.scrollIntoView({ behavior: "smooth" });
+  document.getElementById('sharing')?.scrollIntoView({ behavior: 'smooth' });
 }
 
 export default function CalendarSettings() {
@@ -38,7 +37,6 @@ export default function CalendarSettings() {
   } = useCalendarSettingsPage();
   const { user } = useAuth();
 
- 
   const canShare = Boolean(calendar) && !calendar.isMain && !calendar.isHolidays;
   const isHolidays = Boolean(calendar?.isHolidays);
 
@@ -72,7 +70,7 @@ export default function CalendarSettings() {
             <header className="calendar-settings__header">
               <h1 className="calendar-settings__title">
                 {/* Регіон видно в полі нижче, тому без "(UA)" */}
-                {isHolidays ? "Holidays" : calendar.name}
+                {isHolidays ? 'Holidays' : calendar.name}
               </h1>
 
               {isHolidays && (
@@ -81,20 +79,22 @@ export default function CalendarSettings() {
 
               {calendar.members?.length > 1 && !isHolidays && (
                 <span className="calendar-settings__badge">
-                  Shared · {calendar.members.length}
+                  Shared ·
+                  {' '}
+                  {calendar.members.length}
                 </span>
               )}
 
               {/* Шерити можна лише свої звичайні календарі (не Main / Holidays) */}
-              {canShare && calendar.role === "owner" && (
-                  <button
-                    className="button button--secondary calendar-settings__share"
-                    type="button"
-                    onClick={scrollToSharing}
-                  >
-                    Share
-                  </button>
-                )}
+              {canShare && calendar.role === 'owner' && (
+              <button
+                className="button button--secondary calendar-settings__share"
+                type="button"
+                onClick={scrollToSharing}
+              >
+                Share
+              </button>
+              )}
             </header>
 
             {isHolidays ? (
@@ -118,7 +118,7 @@ export default function CalendarSettings() {
           <HolidaysUpcoming
             key={`${calendar._id}-${user?.region}`}
             calendar={calendar}
-            region={user?.region || "UA"}
+            region={user?.region || 'UA'}
           />
         </div>
       )}
