@@ -7,8 +7,12 @@ import { HolidaysRegion, HolidaysUpcoming } from '../components/HolidaysSettings
 import { useAuth } from '../context/AuthContext';
 import { useCalendarSettingsPage } from '../hooks/useCalendarSettingsPage';
 
+// On wide screens the panel is already visible, so the button also puts the cursor in the email field
 function scrollToSharing() {
-  document.getElementById('sharing')?.scrollIntoView({ behavior: 'smooth' });
+  const section = document.getElementById('sharing');
+  if (!section) return;
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  section.querySelector('input[type="email"], input')?.focus({ preventScroll: true });
 }
 
 export default function CalendarSettings() {
