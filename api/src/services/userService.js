@@ -12,17 +12,13 @@ import { pickFields } from '../utils/validate.js';
 import { assertPassword, assertRegionSupported } from './authService.js';
 import { switchHolidayCountry } from './holidayService.js';
 
-// email and password are not here: changing them needs extra checks (later stage).
-// timezone: the browser's IANA zone ("Europe/Kyiv"); decides what "today" is for the mood tracker.
 const PROFILE_FIELDS = ['name', 'login', 'region', 'avatar', 'timezone'];
 
-// Rejects values Mongoose would cast or store as is (null region, number login...).
 function validateTypes(fields) {
   const details = {};
   ['name', 'login', 'region']
     .filter((key) => key in fields && (typeof fields[key] !== 'string' || !fields[key].trim()))
     .forEach((key) => { details[key] = `${key} must be a non-empty string`; });
-  // null removes the avatar.
   if ('avatar' in fields && fields.avatar !== null && typeof fields.avatar !== 'string') {
     details.avatar = 'avatar must be a string or null';
   }
@@ -32,10 +28,6 @@ function validateTypes(fields) {
   if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
 }
 
-/**
- * Updates the current user's profile. `user` is the document loaded by requireAuth.
- * A new region switches the holidays calendar to that country.
- */
 export async function updateMe(user, body) {
   const fields = pickFields(body, PROFILE_FIELDS);
   if (Object.keys(fields).length === 0) {
@@ -46,7 +38,6 @@ export async function updateMe(user, body) {
   const oldRegion = user.region;
   user.set({ ...fields, ...('avatar' in fields && { avatar: fields.avatar ?? undefined }) });
 
-  // Schema rules (lengths, login and region format) + normalization (lowercase, uppercase).
   await user.validate();
 
   if (user.isModified('login') && await User.exists({ login: user.login, _id: { $ne: user._id } })) {
@@ -61,14 +52,9 @@ export async function updateMe(user, body) {
   return user;
 }
 
-// ---------------------------------------------------------------------------
-// Settings
-// ---------------------------------------------------------------------------
-
 const MOOD_FLAGS = ['enabled', 'showOnMonth', 'yearMap', 'checkIn'];
 const MOOD_SETTINGS = [...MOOD_FLAGS, 'checkInTime', 'feelings'];
 
-// Trimmed, without duplicates (case-insensitive), the first spelling wins.
 function parseFeelings(list, details) {
   if (!Array.isArray(list) || list.some((f) => typeof f !== 'string' || !f.trim())) {
     Object.assign(details, { 'mood.feelings': 'feelings must be a list of non-empty strings' });
@@ -85,11 +71,6 @@ function parseFeelings(list, details) {
   return unique;
 }
 
-/**
- * PATCH /users/me/settings { mood: { enabled?, showOnMonth?, yearMap?, checkIn?,
- * checkInTime?, feelings? } }. Only the keys sent change.
- * Turning the tracker off hides it; the history stays (DELETE /mood removes it).
- */
 export async function updateSettings(user, body) {
   const { mood } = pickFields(body, ['mood']);
   if (!mood || typeof mood !== 'object' || Array.isArray(mood)) {
@@ -116,20 +97,6 @@ export async function updateSettings(user, body) {
   return user;
 }
 
-// ---------------------------------------------------------------------------
-// Deleting the account
-// ---------------------------------------------------------------------------
-
-/**
- * DELETE /users/me { password }: removes the user and everything that is theirs.
- * - calendars they own (main, holidays and shared ones) with all events and notes in them:
- *   other members lose those calendars;
- * - their membership in other calendars, and their notes there;
- * - invitations sent to their email;
- * - mood history and all their notes.
- * Events they created in other people's calendars stay (shown without a creator).
- * The user goes last: if a step fails, the account still exists and can be deleted again.
- */
 export async function deleteAccount(user, body) {
   await assertPassword(user._id, pickFields(body, ['password']).password, 'password');
   const userId = user._id;
@@ -139,7 +106,7 @@ export async function deleteAccount(user, body) {
   const ownedIds = owned.map((c) => c._id);
 
   await Event.deleteMany({ calendar: { $in: ownedIds } });
-  await Note.deleteMany({ calendar: { $in: ownedIds } }); // everyone's notes in those calendars
+  await Note.deleteMany({ calendar: { $in: ownedIds } });
   await Calendar.deleteMany({ _id: { $in: ownedIds } });
 
   await Calendar.updateMany({ 'members.user': userId }, { $pull: { members: { user: userId } } });

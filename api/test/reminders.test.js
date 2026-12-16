@@ -28,7 +28,6 @@ const START = '2026-12-05T10:00:00Z';
 const at = (iso) => new Date(iso);
 const recipients = () => outbox.map((l) => l.to).sort();
 
-// A shared calendar: owner (creates events), editor, viewer; plus an outsider.
 async function setup() {
   const owner = await registerUser(request);
   const editor = await registerUser(request);
@@ -154,7 +153,7 @@ describe('sendDueReminders', () => {
     assert.ok(to.includes(outsider.user.email));
     assert.ok(!to.includes(pending.user.email));
     assert.ok(!to.includes(declined.user.email));
-    assert.equal(to.length, 4); // 3 members + 1 accepted
+    assert.equal(to.length, 4);
     assert.equal(outbox[0].subject, 'Reminder: Standup now');
   });
 
@@ -186,14 +185,13 @@ describe('sendDueReminders', () => {
     await create({ reminderMinutes: 60, name: 'A' });
     await create({ reminderMinutes: 60, name: 'B', start: '2026-12-05T12:00:00Z' });
 
-    // The server was down from 09:00: at 11:50 A started long ago, B is due.
     assert.equal(await sendDueReminders(at('2026-12-05T11:50:00Z')), 1);
     assert.ok(outbox.every((l) => l.subject === 'Reminder: B in 10 minutes'));
   });
 
   it('an event created after its reminder time still reminds before it starts', async () => {
     const { create } = await setup();
-    await create({ reminderMinutes: 1440 }); // remindAt is a day before start
+    await create({ reminderMinutes: 1440 });
     assert.equal(await sendDueReminders(at('2026-12-05T08:15:00Z')), 1);
     assert.equal(outbox[0].subject, 'Reminder: Standup in 1 h 45 min');
   });

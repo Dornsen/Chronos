@@ -10,7 +10,7 @@ describe('parseDateTime', () => {
   });
 
   it('rejects dates without a time zone and garbage', () => {
-    assert.equal(parseDateTime('2026-12-05T10:00:00'), null); // which zone? unknown
+    assert.equal(parseDateTime('2026-12-05T10:00:00'), null);
     assert.equal(parseDateTime('2026-12-05'), null);
     assert.equal(parseDateTime('tomorrow'), null);
     assert.equal(parseDateTime(1733389200000), null);

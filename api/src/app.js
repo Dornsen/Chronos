@@ -16,8 +16,6 @@ import { broadcast } from './services/liveService.js';
 
 const PING_TIMEOUT_MS = 2000;
 
-// true if MongoDB answers within 2 s. The driver notices a lost server only
-// at its next heartbeat (~10 s), so the connection state alone is not enough.
 async function pingDatabase() {
   if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected) return false;
   let timer;
@@ -36,16 +34,13 @@ export function createApp() {
   app.use(helmet());
   app.use(cors({ origin: env.clientOrigin }));
   app.use(express.json({ limit: '100kb' }));
-  // Request logs only clutter test output.
   if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
-  // For Docker and monitoring: 200 only if the database answers a ping right now.
   app.get('/api/health', async (req, res) => {
     const dbUp = await pingDatabase();
     res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'error', db: dbUp ? 'up' : 'down' });
   });
 
-  // After a successful change to calendars or events, open tabs reload (see liveService).
   app.use(['/api/calendars', '/api/events'], (req, res, next) => {
     if (req.method !== 'GET') {
       const scope = req.baseUrl.endsWith('events') ? 'events' : 'calendars';

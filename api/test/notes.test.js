@@ -25,7 +25,6 @@ beforeEach(clearDb);
 const post = (token, body) => request('POST', '/notes', { token, body });
 const list = (token, query) => request('GET', `/notes?${query}`, { token });
 
-// A shared calendar (owner Ann, viewer Bob) with one event; Eve is an outsider.
 async function setup() {
   const ann = await registerUser(request);
   const bob = await registerUser(request);
@@ -40,7 +39,7 @@ async function setup() {
       calendar: String(calendar._id),
       category: 'arrangement',
       name: 'Retro',
-      start: '2026-11-10T22:30:00Z', // 2026-11-11 00:30 in Kyiv
+      start: '2026-11-10T22:30:00Z',
     },
   });
   return {
@@ -116,7 +115,7 @@ describe('GET /notes', () => {
     const res = await list(ann.token, 'from=2026-11-01&to=2026-11-30');
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.notes.map((n) => [n.target, n.date, n.text]), [
-      ['event', '2026-11-11', 'on retro'], // 22:30 UTC on the 10th = the 11th in Kyiv
+      ['event', '2026-11-11', 'on retro'],
       ['day', '2026-11-12', 'day 12'],
     ]);
 
@@ -161,7 +160,7 @@ describe('PATCH / DELETE /notes/:id', () => {
     const res = await request('PATCH', `/notes/${id}`, { token: ann.token, body: { text: 'new', target: 'event' } });
     assert.equal(res.status, 200);
     assert.equal(res.body.note.text, 'new');
-    assert.equal(res.body.note.target, 'day'); // the target never changes
+    assert.equal(res.body.note.target, 'day');
 
     assert.equal((await request('PATCH', `/notes/${id}`, { token: ann.token, body: { text: '' } })).status, 400);
     assert.equal((await request('DELETE', `/notes/${id}`, { token: ann.token })).status, 204);

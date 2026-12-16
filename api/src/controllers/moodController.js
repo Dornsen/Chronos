@@ -1,6 +1,5 @@
 import * as moodService from '../services/moodService.js';
 
-// Every mood route except export and "delete history" needs the tracker turned on.
 export function requireMoodEnabled(req, res, next) {
   moodService.assertMoodEnabled(req.user);
   next();
@@ -28,7 +27,6 @@ export async function stats(req, res) {
   res.json(await moodService.getStats(req.user, req.query));
 }
 
-// Downloaded as a file: chronos-mood-2026-12-07.json
 export async function exportData(req, res) {
   const data = await moodService.exportData(req.user);
   res.attachment(`chronos-mood-${moodService.todayOf(req.user)}.json`);

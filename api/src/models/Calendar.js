@@ -14,8 +14,6 @@ const memberSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     role: { type: String, enum: MEMBER_ROLES, required: true },
-    // Personal settings: each member picks the color of their own events
-    // and decides whether the calendar is hidden for themselves.
     eventColor: colorField,
     hidden: { type: Boolean, default: false },
   },
@@ -38,15 +36,10 @@ const calendarSchema = new mongoose.Schema(
       default: '',
     },
     color: { ...colorField, default: DEFAULT_CALENDAR_COLOR },
-    // Default calendar created together with the user: cannot be removed or hidden.
     isMain: { type: Boolean, default: false },
-    // Built-in national holidays calendar: read-only for everyone.
     isHolidays: { type: Boolean, default: false },
-    // Holidays calendar only: which country it shows and which years are already
-    // filled with events (see holidayService). Not part of the API response.
     holidayCountry: { type: String, uppercase: true },
     holidayYears: { type: [Number], default: undefined },
-    // The owner is stored here with role "owner" (no separate root field).
     members: { type: [memberSchema], default: [] },
   },
   { timestamps: true },
@@ -78,7 +71,6 @@ calendarSchema.virtual('owner').get(function getOwner() {
 });
 
 calendarSchema.methods.getMember = function getMember(userId) {
-  // m.user is an ObjectId, or a User document after populate('members.user').
   return this.members.find((m) => String(m.user?._id ?? m.user) === String(userId));
 };
 
@@ -88,7 +80,6 @@ calendarSchema.methods.roleOf = function roleOf(userId) {
 
 calendarSchema.set('toJSON', {
   virtuals: true,
-  // Leaves out internal fields (and the `id` copy of `_id` that virtuals add).
   transform(doc, {
     id, __v, holidayCountry, holidayYears, ...rest
   }) {

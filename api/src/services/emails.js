@@ -1,12 +1,5 @@
 import { env } from '../config/env.js';
 
-/*
- * Letter templates: plain text + simple HTML.
- * Everything that came from users (event name, names, descriptions) is escaped
- * before it goes into HTML, otherwise an event called "<script>..." would end up
- * as markup in someone's mailbox.
- */
-
 const APP_NAME = 'Chronos';
 
 export function escapeHtml(text) {
@@ -19,7 +12,6 @@ export function escapeHtml(text) {
 }
 
 const dayFormats = new Map();
-// Formatters per time zone: built once, Intl.DateTimeFormat is slow to create.
 function formatters(timeZone) {
   if (!dayFormats.has(timeZone)) {
     dayFormats.set(timeZone, {
@@ -34,17 +26,11 @@ function formatters(timeZone) {
 }
 const allDayFormat = formatters('UTC').day;
 
-// "GMT+4" for Asia/Tbilisi, "UTC" for UTC.
 function zoneLabel(f, date) {
   if (f === formatters('UTC')) return 'UTC';
   return f.zone.formatToParts(date).find((p) => p.type === 'timeZoneName')?.value || 'UTC';
 }
 
-/**
- * "Saturday 5 December 2026, 08:00 – 09:00 UTC" / "Saturday 5 December 2026 (all day)".
- * timeZone: the recipient's zone (user.timezone) when known; otherwise timed events
- * are shown in UTC. All-day dates are floating, they are the same everywhere.
- */
 export function formatWhen(event, timeZone = 'UTC') {
   const { start, end, allDay } = event;
 
@@ -68,11 +54,6 @@ export function formatWhen(event, timeZone = 'UTC') {
     : `${f.dateTime.format(start)} – ${f.dateTime.format(end)} ${zone}`;
 }
 
-/*
- * Letter in the app's "Focus" look: graphite page, pink accent, paper card.
- * Mail clients ignore <style> and modern CSS, so everything is tables + inline styles.
- * Fonts fall back to system ones where web fonts don't load (Gmail, Outlook).
- */
 const C = {
   bg: '#1B1A1C',
   fg: '#F1EEF2',
@@ -87,10 +68,6 @@ const C = {
 const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace";
 const DISPLAY = "'Archivo Black','Arial Black','Helvetica Neue',Arial,sans-serif";
 
-/**
- * paragraphs: text version (plain) + lead lines in HTML.
- * card: { kicker, title, rows: [{ label, value }], note } — the HTML layout.
- */
 function layout(paragraphs, link, card = {}) {
   const {
     kicker = '', title = '', rows = [], lead = paragraphs, note = '',
@@ -156,13 +133,8 @@ If the button doesn't work, open this link:<br>
   return { html, text };
 }
 
-// Text and HTML versions of one paragraph.
 const para = (text, html = escapeHtml(text)) => ({ text, html });
 
-/**
- * Invitation to an event.
- * registered: the email belongs to a user (link to the event) or not (link to sign up).
- */
 export function invitationEmail({
   to, event, inviter, registered, timeZone,
 }) {
@@ -198,7 +170,6 @@ export function invitationEmail({
   return { to, subject: `Invitation: ${event.name}`, ...layout(paragraphs, link, card) };
 }
 
-// Someone was added to a calendar.
 export function calendarSharedEmail({
   to, calendar, owner, role,
 }) {
@@ -222,7 +193,6 @@ export function calendarSharedEmail({
   return { to, subject: `${owner.name} shared "${calendar.name}" with you`, ...layout(paragraphs, link, card) };
 }
 
-// "in 30 minutes", "in 2 hours", "in 1 day"; "now" when it is (almost) time.
 export function formatTimeLeft(ms) {
   const minutes = Math.round(ms / 60_000);
   if (minutes <= 0) return 'now';
@@ -233,7 +203,6 @@ export function formatTimeLeft(ms) {
   return plural(Math.round(minutes / (24 * 60)), 'day');
 }
 
-// Reminder before an event. now: when the letter is sent (for "starts in ...").
 export function reminderEmail({
   to, event, calendar, now, timeZone,
 }) {
@@ -272,7 +241,6 @@ export function reminderEmail({
   return { to, subject, ...layout(paragraphs, link, card) };
 }
 
-// Confirmation of the email address after sign-up.
 export function verificationEmail({
   to, name, url, hours,
 }) {

@@ -6,15 +6,8 @@ import { assertObjectId, pickFields } from '../utils/validate.js';
 import { countDays, localDay, parseDay } from '../utils/dates.js';
 import { INVITEE, getCalendarForUser, getEventForUser } from './access.js';
 
-/*
- * Personal notes on a day, an event or a calendar.
- * Every query is filtered by the author from the token: nobody sees someone else's notes.
- * Notes on events and calendars need calendar membership (any role, viewer included).
- */
-
 const MAX_RANGE_DAYS = 400;
 
-// The time zone that decides which day a moment belongs to. Not set: UTC.
 export const timeZoneOf = (user) => user.timezone || 'UTC';
 
 function parseText(text) {
@@ -27,11 +20,6 @@ function parseText(text) {
   return text.trim();
 }
 
-/**
- * Local days an event covers, as "YYYY-MM-DD".
- * All-day events are floating dates (their UTC date); timed events are seen in
- * the user's time zone. An event that ends exactly at midnight does not cover the next day.
- */
 export function eventDays(event, timeZone) {
   if (event.allDay) {
     const utcDay = (date) => date.toISOString().slice(0, 10);
@@ -41,7 +29,6 @@ export function eventDays(event, timeZone) {
   return { first: localDay(event.start, timeZone), last: localDay(lastMoment, timeZone) };
 }
 
-// Validated { from, to } of a "YYYY-MM-DD" range, at most `maxDays` long.
 export function parseDayRange(query, maxDays = MAX_RANGE_DAYS) {
   const details = {};
   if (!parseDay(query.from)) details.from = 'from must be a date like 2026-12-01';
@@ -56,15 +43,13 @@ export function parseDayRange(query, maxDays = MAX_RANGE_DAYS) {
   return { from: query.from, to: query.to };
 }
 
-// The user's notes on events that touch [from, to].
-// Each gets `date`: the event's first day (or `from`, if it started earlier).
 async function eventNotesInRange(user, from, to) {
   const notes = await Note.find({ author: user._id, target: 'event' })
     .populate('event', 'start end allDay');
   const timeZone = timeZoneOf(user);
 
   return notes
-    .filter((n) => n.event) // deleted events take their notes with them; just in case
+    .filter((n) => n.event)
     .map((n) => ({ note: n, days: eventDays(n.event, timeZone) }))
     .filter(({ days }) => days.first <= to && days.last >= from)
     .map(({ note, days }) => ({
@@ -74,13 +59,6 @@ async function eventNotesInRange(user, from, to) {
     }));
 }
 
-/**
- * GET /notes, exactly one of:
- * - ?from&to: notes on days of the range and on events of those days (sorted by date);
- *   with fields=date only the list of days that have notes (for the month grid);
- * - ?event=id: my notes on the event;
- * - ?calendar=id: my notes on the calendar.
- */
 export async function listNotes(user, query) {
   const modes = ['from', 'event', 'calendar'].filter((k) => query[k] !== undefined);
   if (modes.length !== 1) {
@@ -127,7 +105,6 @@ export async function createNote(user, body) {
   } else if (fields.target === 'event') {
     if (fields.event === undefined) throw badRequest('Validation failed', { event: 'event is required' });
     const { event, role } = await getEventForUser(fields.event, user._id);
-    // Invited to one event, not a calendar member: no notes (the concept: members only).
     if (role === INVITEE) throw notFound('Event not found');
     note.event = event._id;
     note.calendar = event.calendar;
@@ -147,7 +124,6 @@ async function findOwnNote(noteId, userId) {
   return note;
 }
 
-// Only the text can change; the target stays.
 export async function updateNote(noteId, user, body) {
   const note = await findOwnNote(noteId, user._id);
   note.text = parseText(pickFields(body, ['text']).text);
@@ -160,36 +136,24 @@ export async function deleteNote(noteId, user) {
   await note.deleteOne();
 }
 
-// Notes on days of [from, to] for the mood export.
 export function dayNotesBetween(userId, from = '0000-01-01', to = '9999-12-31') {
   return Note.find({
     author: userId, target: 'day', date: { $gte: from, $lte: to },
   }).sort({ date: 1, createdAt: 1 });
 }
 
-// ---------------------------------------------------------------------------
-// Cleanup, called by the event, calendar and member services
-// ---------------------------------------------------------------------------
-
 export const deleteEventNotes = (eventId) => Note.deleteMany({ event: eventId });
 
-// The calendar's own notes and the notes on its events (they carry a copy of the calendar).
 export const deleteCalendarNotes = (calendarId) => Note.deleteMany({ calendar: calendarId });
 
-// A member left or was removed: their notes on the calendar and its events go too.
 export const deleteMemberNotes = (calendarId, userId) => Note.deleteMany({
   calendar: calendarId, author: userId,
 });
 
-// Only the notes on events (e.g. holidays are re-created for another country).
 export const deleteCalendarEventNotes = (calendarId) => Note.deleteMany({
   calendar: calendarId, target: 'event',
 });
 
-/**
- * An event moved to another calendar: its notes follow it, and the notes of people
- * who are not members of the new calendar are removed (they no longer see the event).
- */
 export async function moveEventNotes(eventId, calendarId) {
   await Note.updateMany({ event: eventId }, { $set: { calendar: calendarId } });
   const calendar = await Calendar.findById(calendarId).select('members.user');

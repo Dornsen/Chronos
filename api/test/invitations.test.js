@@ -25,7 +25,6 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// Owner, editor and viewer of a shared calendar with one event; plus an outsider.
 async function setup() {
   const owner = await registerUser(request, { name: 'Owner Ann' });
   const editor = await registerUser(request);
@@ -67,7 +66,7 @@ describe('POST /events/:id/invitees', () => {
     const res = await invite(event._id, owner.token, guest.user.email.toUpperCase());
 
     assert.equal(res.status, 201);
-    assert.equal(res.body.emailSent, false); // no SMTP in tests: logged, not sent
+    assert.equal(res.body.emailSent, false);
     assert.deepEqual(res.body.event.invitees, [{ email: guest.user.email, user: guest.user._id, status: 'pending' }]);
 
     assert.equal(outbox.length, 1);
@@ -78,7 +77,6 @@ describe('POST /events/:id/invitees', () => {
     assert.match(letter.text, /When: Saturday,? 5 December 2026.* 08:00 – 09:00 UTC/);
     assert.match(letter.text, /Where: Room 5/);
     assert.match(letter.text, new RegExp(`/events/${event._id}`));
-    // User input is escaped in HTML.
     assert.ok(letter.html.includes('Planning &lt;b&gt;Q1&lt;/b&gt;'));
     assert.ok(!letter.html.includes('<b>Q1</b>'));
   });
@@ -166,11 +164,9 @@ describe('what an invited user can do', () => {
     await answer(event._id, guest.token, 'declined');
     assert.equal((await decemberOf(guest.token)).body.events.length, 0);
 
-    // Still reachable directly, to change the answer.
     assert.equal((await answer(event._id, guest.token, 'accepted')).status, 200);
     assert.equal((await decemberOf(guest.token)).body.events.length, 1);
 
-    // The organizer sees the answer.
     const forOwner = await request('GET', `/events/${event._id}`, { token: owner.token });
     assert.equal(forOwner.body.event.invitees[0].status, 'accepted');
     assert.equal(forOwner.body.event.myInvitation, null);
@@ -187,7 +183,7 @@ describe('what an invited user can do', () => {
       assert.equal(res.status, 400);
       assert.ok(res.body.details.status);
     }
-    assert.equal((await answer(event._id, viewer.token, 'accepted')).status, 404); // member, not invited
+    assert.equal((await answer(event._id, viewer.token, 'accepted')).status, 404);
   });
 
   it('an invitation sent before sign-up shows up right after registering', async () => {
@@ -254,7 +250,6 @@ describe('calendar sharing letter', () => {
   });
 });
 
-// A minimal SMTP server: enough for nodemailer to deliver a letter to it.
 function startFakeSmtp() {
   const received = [];
   const srv = net.createServer((socket) => {
@@ -286,8 +281,6 @@ function startFakeSmtp() {
 }
 
 describe('real SMTP delivery', () => {
-  // Saved in a hook, not at file load: by then startTestServer() has emptied the
-  // settings. Saving at load time would bring back the real SMTP from api/.env.
   let savedSmtp;
   before(() => {
     savedSmtp = { ...env.smtp };
@@ -318,7 +311,6 @@ describe('real SMTP delivery', () => {
 
   it('an SMTP failure does not fail the invitation', async () => {
     const { event, owner, guest } = await setup();
-    // Nothing listens on this port.
     const probe = net.createServer().listen(0, '127.0.0.1');
     await once(probe, 'listening');
     const { port } = probe.address();
@@ -335,8 +327,6 @@ describe('real SMTP delivery', () => {
 });
 
 describe('letter helpers', () => {
-  // Exact wording ("Saturday, 5 December" vs "Saturday 5 December") depends on the
-  // ICU version bundled with Node, so only the meaningful parts are checked.
   it('formats timed, all-day, multi-day and point-in-time events', () => {
     const d = (s) => new Date(s);
     const when = (start, end, allDay = false) => formatWhen({

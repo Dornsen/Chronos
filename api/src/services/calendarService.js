@@ -6,22 +6,12 @@ import { pickFields } from '../utils/validate.js';
 import { getCalendarForUser } from './access.js';
 import { deleteCalendarNotes } from './noteService.js';
 
-// Fields of other members that are safe to show to everyone in the calendar.
 const MEMBER_USER_FIELDS = 'name login email avatar';
 
-// Settings shared by all members: only the owner changes them.
 const GENERAL_FIELDS = ['name', 'description', 'color'];
-// The holidays calendar keeps its name and description.
 const HOLIDAYS_GENERAL_FIELDS = ['color'];
-// Personal settings of the current member.
 const PERSONAL_FIELDS = ['hidden', 'eventColor'];
 
-/**
- * Shapes a calendar for the user who asked for it:
- * - adds that user's own role, hidden flag and event color at the top level;
- * - hides other members' "hidden" flag (it is their private setting).
- * Expects members.user to be populated.
- */
 function toView(calendar, userId) {
   const me = calendar.getMember(userId);
   const json = calendar.toJSON();
@@ -46,7 +36,6 @@ function toView(calendar, userId) {
   };
 }
 
-// Populates members and shapes the calendar for this user. Used by memberService too.
 export async function viewCalendar(calendar, userId) {
   await calendar.populate('members.user', MEMBER_USER_FIELDS);
   return toView(calendar, userId);
@@ -75,7 +64,6 @@ export async function getCalendar(calendarId, userId) {
   return viewCalendar(calendar, userId);
 }
 
-// name / description / color: owner only.
 export async function updateCalendar(calendarId, userId, body) {
   const { calendar } = await getCalendarForUser(calendarId, userId, 'owner');
 
@@ -97,7 +85,6 @@ export async function updateCalendar(calendarId, userId, body) {
   return viewCalendar(calendar, userId);
 }
 
-// hidden / eventColor of the current member: any role.
 export async function updateMySettings(calendarId, userId, body) {
   const { calendar } = await getCalendarForUser(calendarId, userId);
 
@@ -110,7 +97,6 @@ export async function updateMySettings(calendarId, userId, body) {
   if ('hidden' in fields && typeof fields.hidden !== 'boolean') {
     details.hidden = 'hidden must be true or false';
   }
-  // null resets the color to the calendar's color.
   if ('eventColor' in fields && fields.eventColor !== null
     && !(typeof fields.eventColor === 'string' && HEX_COLOR_REGEX.test(fields.eventColor))) {
     details.eventColor = 'Color must be a hex value like #3b82f6';
@@ -129,16 +115,13 @@ export async function updateMySettings(calendarId, userId, body) {
   return viewCalendar(calendar, userId);
 }
 
-// Owner only; the main and holidays calendars cannot be deleted.
 export async function deleteCalendar(calendarId, userId) {
   const { calendar } = await getCalendarForUser(calendarId, userId, 'owner');
 
   if (calendar.isMain) throw forbidden('Main calendar cannot be deleted');
   if (calendar.isHolidays) throw forbidden('Holidays calendar cannot be deleted');
 
-  // Events first: if the second step fails, we are left with an empty
-  // calendar rather than orphaned events pointing to nothing.
   await Event.deleteMany({ calendar: calendar._id });
-  await deleteCalendarNotes(calendar._id); // notes on the calendar and on its events
+  await deleteCalendarNotes(calendar._id);
   await calendar.deleteOne();
 }

@@ -30,8 +30,6 @@ export async function remove(req, res) {
   res.status(204).end();
 }
 
-// --- invitations ---
-
 export async function invite(req, res) {
   const { event, emailSent } = await eventService.inviteToEvent(req.params.id, req.user, req.body);
   res.status(201).json({ event, emailSent });

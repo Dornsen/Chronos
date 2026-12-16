@@ -5,8 +5,6 @@ import * as authController from '../controllers/authController.js';
 
 const router = Router();
 
-// Limited: the endpoints that check passwords or send letters.
-// GET /me (every page load) and the link from the letter are not.
 router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
 router.get('/verify-email', authController.verifyEmail);

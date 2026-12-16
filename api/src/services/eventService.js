@@ -19,41 +19,23 @@ import { sendMail } from './mailer.js';
 import { currentAndNextYear, ensureHolidays, yearsBetween } from './holidayService.js';
 import { deleteEventNotes, moveEventNotes } from './noteService.js';
 
-// Everything the client may send when creating or editing an event.
-// invitees are handled separately (stage 5); creator is always the current user.
 const EVENT_FIELDS = [
   'calendar', 'category', 'name', 'description', 'start', 'end', 'allDay', 'location', 'done', 'color',
   'reminderMinutes',
 ];
 const DATE_FIELDS = ['start', 'end', 'allDay', 'category'];
 
-const MAX_RANGE_DAYS = 400; // a year view plus margin
-const MAX_RANGE_RESULTS = 2000; // protects the server from huge responses
+const MAX_RANGE_DAYS = 400;
+const MAX_RANGE_RESULTS = 2000;
 const MAX_SEARCH_RESULTS = 50;
 const MAX_QUERY_LENGTH = 100;
 
-// ---------------------------------------------------------------------------
-// Dates
-// ---------------------------------------------------------------------------
-
 function defaultEnd(category, allDay, start) {
-  if (allDay) return endOfUtcDay(start); // one day
+  if (allDay) return endOfUtcDay(start);
   if (category === 'arrangement') return new Date(start.getTime() + DEFAULT_ARRANGEMENT_MINUTES * 60_000);
-  return start; // reminder / task: a point in time
+  return start;
 }
 
-/**
- * Computes the final { start, end, allDay } of an event.
- *
- * input: raw values from the request (undefined = not sent)
- * prev:  the event before the change (null when creating)
- *
- * Rules:
- * - timed events: ISO datetime with a zone; all-day events: "YYYY-MM-DD".
- * - no end: default (arrangement +60 min, reminder/task = start, all-day = same day).
- * - editing: moving start without end keeps the duration.
- * - reminder always ends when it starts (or at the end of its day).
- */
 export function resolveDates({ category, input, prev = null }) {
   const details = {};
   const allDay = input.allDay ?? prev?.allDay ?? false;
@@ -82,7 +64,7 @@ export function resolveDates({ category, input, prev = null }) {
   if (input.end !== undefined && input.end !== null) {
     end = parse(input.end);
     if (!end) details.end = `end ${formatHint}`;
-    else if (allDay) end = endOfUtcDay(end); // the last day is inclusive
+    else if (allDay) end = endOfUtcDay(end);
   }
 
   if (Object.keys(details).length > 0) throw badRequest('Validation failed', details);
@@ -90,9 +72,9 @@ export function resolveDates({ category, input, prev = null }) {
   if (!end && input.end !== null) {
     const sameShape = prev && !allDayChanged && prev.category === category;
     if (sameShape && input.start !== undefined) {
-      end = new Date(start.getTime() + (prev.end - prev.start)); // moved: keep duration
+      end = new Date(start.getTime() + (prev.end - prev.start));
     } else if (sameShape) {
-      end = prev.end; // start not touched
+      end = prev.end;
     }
   }
   if (!end) end = defaultEnd(category, allDay, start);
@@ -106,20 +88,6 @@ export function resolveDates({ category, input, prev = null }) {
   return { start, end, allDay };
 }
 
-// ---------------------------------------------------------------------------
-// Response shape
-// ---------------------------------------------------------------------------
-
-/**
- * Adds what the frontend needs to draw an event:
- * - color: the color to draw with. First match wins:
- *   the event's own color -> the creator's eventColor in this calendar -> the calendar color;
- * - customColor: the event's own color or null (for the edit form);
- * - canEdit: may the current user change / delete it;
- * - canMarkDone: may the current user toggle "done" (tasks, any calendar member);
- * - myInvitation: { status } if the current user is invited to this event, else null.
- * Expects creator to be populated with name.
- */
 function toView(event, calendar, role, userId) {
   const json = event.toJSON();
   const creatorId = event.creator?._id ?? event.creator;
@@ -129,7 +97,6 @@ function toView(event, calendar, role, userId) {
 
   return {
     ...json,
-    // Holidays are technically "created" by the calendar owner; the UI should not say so.
     creator: event.creator && !calendar.isHolidays
       ? { _id: event.creator._id, name: event.creator.name }
       : null,
@@ -146,24 +113,12 @@ async function viewOne(event, calendar, role, userId) {
   return toView(event, calendar, role, userId);
 }
 
-// ---------------------------------------------------------------------------
-// Reading
-// ---------------------------------------------------------------------------
-
-// "a,b" or ["a", "b"] (repeated query param) -> ["a", "b"]
 function parseList(value) {
   if (value === undefined) return null;
   const raw = Array.isArray(value) ? value.join(',') : String(value);
   return raw.split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-/**
- * What a list / search query looks at.
- * - ?calendars=id1,id2 -> exactly those calendars (404 if any is not mine);
- * - nothing           -> all my calendars except the ones I hid,
- *                        plus events of other calendars I'm invited to (not declined).
- * Returns { calendars: Map id -> { calendar, role }, scope: Mongo filter }.
- */
 async function resolveScope(userId, calendarsParam) {
   const ids = parseList(calendarsParam);
   const calendars = new Map();
@@ -190,8 +145,6 @@ async function resolveScope(userId, calendarsParam) {
     scope: {
       $or: [
         { calendar: { $in: [...calendars.keys()] } },
-        // Invitations from calendars I'm not a member of (members see those events anyway,
-        // and a calendar I hid stays hidden).
         {
           calendar: { $nin: all.map((c) => c._id) },
           invitees: { $elemMatch: { user: userId, status: { $ne: 'declined' } } },
@@ -218,7 +171,6 @@ function parseCategories(value) {
 async function findAndShape(filter, calendars, userId, { sort, limit }) {
   const events = await Event.find(filter).sort(sort).limit(limit).populate('creator', 'name');
 
-  // Events I'm invited to come from calendars that are not in the map yet.
   const missing = [...new Set(events.map((e) => String(e.calendar)))]
     .filter((id) => !calendars.has(id));
   if (missing.length > 0) {
@@ -227,17 +179,13 @@ async function findAndShape(filter, calendars, userId, { sort, limit }) {
   }
 
   return events
-    .filter((e) => calendars.has(String(e.calendar))) // calendar deleted meanwhile
+    .filter((e) => calendars.has(String(e.calendar)))
     .map((e) => {
       const { calendar, role } = calendars.get(String(e.calendar));
       return toView(e, calendar, role, userId);
     });
 }
 
-/**
- * Events that overlap [from, to): they start before `to` and end at or after `from`.
- * So an event that began last month and ends this month is included.
- */
 export async function listEvents(userId, query) {
   const details = {};
   const from = parseDateTime(query.from);
@@ -262,12 +210,10 @@ export async function listEvents(userId, query) {
   return findAndShape(filter, calendars, userId, { sort: { start: 1 }, limit: MAX_RANGE_RESULTS });
 }
 
-// Escapes regex special characters, so "c++" or "(x)" are searched literally.
 function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Substring search in name and description, case-insensitive.
 export async function searchEvents(userId, query) {
   const q = typeof query.q === 'string' ? query.q.trim() : '';
   if (!q) throw badRequest('Validation failed', { q: 'Search text is required' });
@@ -277,11 +223,9 @@ export async function searchEvents(userId, query) {
 
   const categories = parseCategories(query.categories);
   const { calendars, scope } = await resolveScope(userId, query.calendars);
-  // Search has no date range: make sure at least this and next year's holidays exist.
   await ensureHolidays(calendarDocs(calendars), currentAndNextYear());
   const pattern = new RegExp(escapeRegex(q), 'i');
 
-  // $and: both the scope and the text match use $or.
   const filter = { $and: [scope, { $or: [{ name: pattern }, { description: pattern }] }] };
   if (categories) filter.category = { $in: categories };
 
@@ -293,23 +237,15 @@ export async function getEvent(eventId, userId) {
   return viewOne(event, calendar, role, userId);
 }
 
-// ---------------------------------------------------------------------------
-// Writing
-// ---------------------------------------------------------------------------
-
-// Checks values Mongoose would otherwise silently cast ("yes" -> error, 1 -> true)
-// or reject without a readable message ({} as a color).
 function validateValueTypes(fields) {
   const details = {};
   if ('done' in fields && typeof fields.done !== 'boolean') {
     details.done = 'done must be true or false';
   }
-  // null removes the event's own color.
   if ('color' in fields && fields.color !== null
     && !(typeof fields.color === 'string' && HEX_COLOR_REGEX.test(fields.color))) {
     details.color = 'Color must be a hex value like #3b82f6, or null';
   }
-  // null turns the reminder off. Only exact numbers from the list ("30" is not 30).
   if ('reminderMinutes' in fields && fields.reminderMinutes !== null
     && !REMINDER_MINUTES.includes(fields.reminderMinutes)) {
     details.reminderMinutes = `reminderMinutes must be null or one of: ${REMINDER_MINUTES.join(', ')}`;
@@ -333,12 +269,6 @@ export async function createEvent(userId, body) {
   return viewOne(event, calendar, role, userId);
 }
 
-/**
- * - invitee: nothing here (answers via PATCH /events/:id/invitation);
- * - viewer: may only toggle `done` on a task;
- * - editor / owner: any field, any event of the calendar;
- * - moving to another calendar: editor+ in both calendars.
- */
 export async function updateEvent(eventId, userId, body) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
   if (role === INVITEE) throw forbidden('Invited users cannot change the event');
@@ -356,7 +286,6 @@ export async function updateEvent(eventId, userId, body) {
     if (event.category !== 'task') {
       throw badRequest('Validation failed', { done: 'Only tasks can be marked as done' });
     }
-    // Any member, including viewer, may mark a task as done.
   } else {
     assertCanWriteEvents(calendar, role);
   }
@@ -392,10 +321,6 @@ export async function deleteEvent(eventId, userId) {
   await deleteEventNotes(event._id);
 }
 
-// ---------------------------------------------------------------------------
-// Invitations
-// ---------------------------------------------------------------------------
-
 const MAX_INVITEES = 50;
 const ANSWERS = ['accepted', 'declined'];
 
@@ -406,18 +331,12 @@ function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
 
-// Re-reads the event after an atomic update.
 async function reloadAndView(eventId, calendar, role, userId) {
   const event = await Event.findById(eventId);
-  if (!event) throw notFound('Event not found'); // deleted meanwhile
+  if (!event) throw notFound('Event not found');
   return viewOne(event, calendar, role, userId);
 }
 
-/**
- * editor+ invites anyone by email; a letter is sent.
- * Not registered yet: the invitation waits as "pending" and is linked on sign-up.
- * Returns { event, emailSent }.
- */
 export async function inviteToEvent(eventId, user, body) {
   const { event, calendar, role } = await getEventForUser(eventId, user._id);
   assertCanWriteEvents(calendar, role);
@@ -435,7 +354,6 @@ export async function inviteToEvent(eventId, user, body) {
     throw badRequest('Validation failed', { email: `At most ${MAX_INVITEES} invitees per event` });
   }
 
-  // Check + add in one step: two parallel invites of the same email add it once.
   const { matchedCount } = await Event.updateOne(
     { _id: event._id, 'invitees.email': { $ne: email } },
     { $push: { invitees: { email, user: invitedUser?._id ?? null, status: 'pending' } } },
@@ -455,7 +373,6 @@ export async function inviteToEvent(eventId, user, body) {
   return { event: view, emailSent };
 }
 
-// editor+ withdraws an invitation.
 export async function removeInvitee(eventId, userId, rawEmail) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
   assertCanWriteEvents(calendar, role);
@@ -467,7 +384,6 @@ export async function removeInvitee(eventId, userId, rawEmail) {
   return reloadAndView(event._id, calendar, role, userId);
 }
 
-// The invited user accepts or declines (and may change their mind later).
 export async function answerInvitation(eventId, userId, body) {
   const { event, calendar, role } = await getEventForUser(eventId, userId);
 
@@ -484,10 +400,6 @@ export async function answerInvitation(eventId, userId, body) {
   return reloadAndView(event._id, calendar, role, userId);
 }
 
-/**
- * A new user signs up: invitations sent to their email before they had an account
- * now point to them, so the events show up right away.
- */
 export async function linkInvitationsToUser(user) {
   await Event.updateMany(
     { invitees: { $elemMatch: { email: user.email, user: null } } },

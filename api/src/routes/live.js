@@ -6,7 +6,6 @@ import { addClient } from '../services/liveService.js';
 
 const router = Router();
 
-// EventSource in the browser cannot send headers, so the token comes as ?token=.
 router.get('/', async (req, res) => {
   const token = typeof req.query.token === 'string' ? req.query.token : '';
   if (!token) throw unauthorized();

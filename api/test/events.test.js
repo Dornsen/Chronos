@@ -22,8 +22,6 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// The shared calendar is created directly in the DB: quicker than three API calls,
-// and these tests are about events, not sharing (see members.test.js).
 async function setupShared() {
   const owner = await registerUser(request);
   const editor = await registerUser(request);
@@ -74,7 +72,7 @@ describe('POST /events', () => {
     assert.equal(event.end, '2026-12-05T09:00:00.000Z');
     assert.equal(event.allDay, false);
     assert.equal(event.creator.name, owner.user.name);
-    assert.equal(event.color, '#123456'); // calendar color
+    assert.equal(event.color, '#123456');
     assert.equal(event.canEdit, true);
   });
 
@@ -189,7 +187,6 @@ describe('GET /events (date range)', () => {
     const { id, owner } = await setupShared();
     await create(owner.token, meeting(id, { allDay: true, start: '2026-12-01', name: 'Birthday' }));
 
-    // "December 1" as a day in Kyiv (UTC+2), New York (UTC-5) and Kiritimati (UTC+14)
     const ranges = [
       ['2026-12-01T00:00:00+02:00', '2026-12-02T00:00:00+02:00'],
       ['2026-12-01T00:00:00-05:00', '2026-12-02T00:00:00-05:00'],
@@ -307,7 +304,7 @@ describe('PATCH /events/:id', () => {
     const res = await request('PATCH', `/events/${event._id}`, { token: editor.token, body: { name: 'Renamed' } });
     assert.equal(res.status, 200);
     assert.equal(res.body.event.name, 'Renamed');
-    assert.equal(res.body.event.creator._id, owner.user._id); // creator does not change
+    assert.equal(res.body.event.creator._id, owner.user._id);
   });
 
   it('a viewer can only mark tasks as done', async () => {
@@ -328,7 +325,7 @@ describe('PATCH /events/:id', () => {
 
   it('moving start keeps the duration', async () => {
     const { id, owner } = await setupShared();
-    const event = await create(owner.token, meeting(id, { end: '2026-12-05T12:30:00+02:00' })); // 2.5h
+    const event = await create(owner.token, meeting(id, { end: '2026-12-05T12:30:00+02:00' }));
 
     const res = await request('PATCH', `/events/${event._id}`, {
       token: owner.token, body: { start: '2026-12-06T09:00:00Z' },
@@ -380,7 +377,6 @@ describe('PATCH /events/:id', () => {
     const editorMain = (await calendarsOf(editor.token)).find((c) => c.isMain);
     const url = `/events/${event._id}`;
 
-    // the editor is not a member of the owner's main calendar
     assert.equal((await request('PATCH', url, { token: editor.token, body: { calendar: ownerMain._id } })).status, 404);
 
     const moved = await request('PATCH', url, { token: editor.token, body: { calendar: editorMain._id } });
@@ -431,7 +427,7 @@ describe('event color', () => {
 
     const reset = await request('PATCH', `/events/${event._id}`, { token: owner.token, body: { color: null } });
     assert.equal(reset.status, 200);
-    assert.equal(reset.body.event.color, '#123456'); // calendar color again
+    assert.equal(reset.body.event.color, '#123456');
     assert.equal(reset.body.event.customColor, null);
   });
 

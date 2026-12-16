@@ -23,7 +23,6 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// Sharing has no API yet (stage 4), so shared calendars are created directly in the DB.
 async function setupShared() {
   const owner = await registerUser(request);
   const editor = await registerUser(request);
@@ -73,7 +72,6 @@ describe('GET /calendars', () => {
     assert.equal(main.hidden, false);
     assert.equal(main.eventColor, null);
     assert.equal(main.owner, user._id);
-    // members are populated with public user fields only
     assert.equal(main.members[0].user.name, user.name);
     assert.equal(main.members[0].user.email, user.email);
     assert.equal(main.members[0].user.passwordHash, undefined);
@@ -273,11 +271,9 @@ describe('PATCH /calendars/:id/me', () => {
     assert.equal(res.body.calendar.hidden, true);
     assert.equal(res.body.calendar.eventColor, '#ff0000');
 
-    // the owner's own settings did not change
     const forOwner = (await myCalendars(owner.token)).find((c) => c._id === id);
     assert.equal(forOwner.hidden, false);
     assert.equal(forOwner.eventColor, null);
-    // but everyone sees the viewer's event color (to paint their events)
     const viewerMember = forOwner.members.find((m) => m.user._id === viewer.user._id);
     assert.equal(viewerMember.eventColor, '#ff0000');
   });

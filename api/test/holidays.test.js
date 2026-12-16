@@ -26,7 +26,6 @@ beforeEach(clearDb);
 
 const Y = new Date().getUTCFullYear();
 
-// Shaped like real Nager.Date answers.
 const holiday = (date, localName, name, extra = {}) => ({
   date, localName, name, countryCode: 'UA', global: true, types: ['Public'], ...extra,
 });
@@ -35,8 +34,8 @@ function seedUkraine() {
   fakeNager.holidays.set(`UA-${Y}`, [
     holiday(`${Y}-01-01`, 'Новий Рік', "New Year's Day"),
     holiday(`${Y}-04-12`, 'Великдень', 'Easter Sunday'),
-    holiday(`${Y}-04-12`, 'Великдень', 'Easter Sunday', { types: ['Bank'] }), // duplicate
-    holiday(`${Y}-06-01`, 'Regional day', 'Regional day', { global: false }), // not national
+    holiday(`${Y}-04-12`, 'Великдень', 'Easter Sunday', { types: ['Bank'] }),
+    holiday(`${Y}-06-01`, 'Regional day', 'Regional day', { global: false }),
   ]);
   fakeNager.holidays.set(`UA-${Y + 1}`, [holiday(`${Y + 1}-05-02`, 'Великдень', 'Easter Sunday')]);
 }
@@ -58,7 +57,7 @@ describe('holidays calendar', () => {
 
     const res = await request('GET', range(`${Y}-04-01`, `${Y}-05-01`), { token });
     assert.equal(res.status, 200);
-    assert.equal(res.body.events.length, 1); // duplicate and regional entries dropped
+    assert.equal(res.body.events.length, 1);
 
     const easter = res.body.events[0];
     assert.equal(easter.name, 'Великдень');
@@ -167,7 +166,7 @@ describe('holidays API unavailable', () => {
     assert.equal(empty.body.events.length, 0);
 
     fakeNager.down = false;
-    resetHolidayState(); // as if the 10 minute pause has passed
+    resetHolidayState();
 
     const filled = await request('GET', range(`${Y}-04-01`, `${Y}-05-01`), { token });
     assert.equal(filled.body.events.length, 1);
@@ -237,7 +236,7 @@ describe('PATCH /users/me', () => {
 
     const calendar = await holidaysCalendar(token);
     assert.equal(calendar.name, 'Holidays (DE)');
-    assert.equal(calendar.holidayCountry, undefined); // internal field, not in the API
+    assert.equal(calendar.holidayCountry, undefined);
 
     const { events } = (await request('GET', range(`${Y}-01-01`, `${Y + 1}-01-01`), { token })).body;
     assert.deepEqual(events.map((e) => e.name), ['Tag der Deutschen Einheit']);

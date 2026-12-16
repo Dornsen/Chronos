@@ -32,7 +32,7 @@ const nextSecond = () => new Promise((resolve) => { setTimeout(resolve, 1100); }
 describe('PATCH /users/me/password', () => {
   it('changes the password: old tokens stop working, the new one and the new password work', async () => {
     const { user, token: oldToken } = await registerUser(request);
-    await nextSecond(); // tokens carry whole seconds: the old one must be from an earlier second
+    await nextSecond();
 
     const res = await changePassword(oldToken, { currentPassword: 'password123', newPassword: 'new-password-1' });
     assert.equal(res.status, 200);
@@ -62,7 +62,7 @@ describe('PATCH /users/me/password', () => {
       const res = await changePassword(token, body);
       assert.equal(res.status, 400);
       assert.ok(res.body.details[field], JSON.stringify(res.body));
-      assert.equal((await request('GET', '/auth/me', { token })).status, 200); // still signed in
+      assert.equal((await request('GET', '/auth/me', { token })).status, 200);
     });
   }
 });
@@ -81,7 +81,6 @@ describe('DELETE /users/me', () => {
     const ann = await registerUser(request, { name: 'Ann' });
     const bob = await registerUser(request, { name: 'Bob' });
 
-    // Ann's shared calendar (Bob is an editor) and Bob's calendar where Ann is an editor.
     const annTeam = await Calendar.create({
       name: 'Ann team',
       members: [{ user: ann.user._id, role: 'owner' }, { user: bob.user._id, role: 'editor' }],
@@ -100,7 +99,6 @@ describe('DELETE /users/me', () => {
     const byAnnInBobTeam = (await event(ann.token, bobTeam, 'Ann in Bob team')).body.event;
     const bobsOwn = (await event(bob.token, bobTeam, 'Bob own')).body.event;
 
-    // Bob invites Ann to his event; both write notes; Ann logs her mood.
     await request('POST', `/events/${bobsOwn._id}/invitees`, { token: bob.token, body: { email: ann.user.email } });
     await request('POST', '/notes', { token: bob.token, body: { target: 'event', event: inAnnTeam._id, text: 'Bob note in Ann team' } });
     await request('POST', '/notes', { token: bob.token, body: { target: 'calendar', calendar: String(bobTeam._id), text: 'Bob note' } });
@@ -111,23 +109,18 @@ describe('DELETE /users/me', () => {
     assert.equal((await deleteMe(ann.token, { password: 'password123' })).status, 204);
 
     assert.equal(await User.exists({ _id: ann.user._id }), null);
-    // Calendars Ann owned (main, holidays, shared) are gone with their events and notes.
     assert.equal(await Calendar.countDocuments({ 'members.user': ann.user._id }), 0);
     assert.equal(await Calendar.exists({ _id: annTeam._id }), null);
     assert.equal(await Event.exists({ _id: inAnnTeam._id }), null);
-    // Bob's calendar stays, without Ann; the event Ann created there stays, without a creator.
     const bobCalendar = await Calendar.findById(bobTeam._id);
     assert.deepEqual(bobCalendar.members.map((m) => String(m.user)), [bob.user._id]);
     const kept = await request('GET', `/events/${byAnnInBobTeam._id}`, { token: bob.token });
     assert.equal(kept.status, 200);
     assert.equal(kept.body.event.creator, null);
-    // The invitation to Ann is withdrawn.
     assert.deepEqual((await Event.findById(bobsOwn._id)).invitees, []);
-    // Mood and Ann's notes are gone; Bob keeps only his note in his own calendar.
     assert.equal(await MoodEntry.countDocuments(), 0);
     assert.deepEqual((await Note.find()).map((n) => n.text), ['Bob note']);
 
-    // The token no longer works, the email can be used again.
     assert.equal((await request('GET', '/auth/me', { token: ann.token })).status, 401);
     await registerUser(request, { email: ann.user.email, login: 'ann_again' });
   });

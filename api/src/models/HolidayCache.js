@@ -1,20 +1,14 @@
 import mongoose from 'mongoose';
 
-// One holiday as we keep it: only what the calendar needs.
 const holidaySchema = new mongoose.Schema(
   {
-    date: { type: String, required: true }, // "YYYY-MM-DD"
-    name: { type: String, required: true }, // English name
-    localName: { type: String, required: true }, // e.g. "Великдень"
+    date: { type: String, required: true },
+    name: { type: String, required: true },
+    localName: { type: String, required: true },
   },
   { _id: false },
 );
 
-/**
- * Answers of the holidays API, one document per (country, year).
- * Shared by all users of a country, so Nager is asked about UA-2026 once,
- * not once per user. Also the fallback when Nager is down.
- */
 const holidayCacheSchema = new mongoose.Schema({
   country: { type: String, required: true },
   year: { type: Number, required: true },

@@ -1,13 +1,6 @@
 import mongoose from 'mongoose';
 import { MAX_NOTE_LENGTH, NOTE_TARGETS } from '../config/constants.js';
 
-/*
- * A personal note on a day, an event or a calendar. Only its author sees it.
- * - target 'day': date ("YYYY-MM-DD", the author's local day);
- * - target 'event': event + calendar (a copy of the event's calendar, so that
- *   deleting a calendar or leaving it can remove the notes in one query);
- * - target 'calendar': calendar.
- */
 const noteSchema = new mongoose.Schema(
   {
     author: {

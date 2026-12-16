@@ -23,7 +23,6 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// Owner + one editor + one viewer + one outsider, sharing one extra calendar.
 async function setupSharedCalendar() {
   const owner = await registerUser(request);
   const editor = await registerUser(request);
@@ -44,7 +43,6 @@ async function setupSharedCalendar() {
   };
 }
 
-// Runs fn and returns the thrown error's HTTP status.
 async function statusOf(promise) {
   try {
     await promise;
@@ -94,7 +92,6 @@ describe('getCalendarForUser', () => {
   it('returns 400 for an invalid id', async () => {
     const { owner } = await setupSharedCalendar();
     assert.equal(await statusOf(getCalendarForUser('abc', owner.user._id)), 400);
-    // 12-character strings pass mongoose.isValidObjectId but are not real ids.
     assert.equal(await statusOf(getCalendarForUser('aaaaaaaaaaaa', owner.user._id)), 400);
   });
 });

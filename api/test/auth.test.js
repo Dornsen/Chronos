@@ -43,15 +43,15 @@ describe('POST /auth/register', () => {
     assert.equal(res.status, 201);
     assert.equal(res.body.token, undefined);
     assert.equal(res.body.verificationRequired, true);
-    assert.equal(res.body.emailSent, false); // no SMTP in tests
+    assert.equal(res.body.emailSent, false);
     assert.equal(res.body.user.emailVerified, false);
     assert.equal(res.body.user.emailVerifyTokenHash, undefined);
     assert.equal(outbox.length, 1);
     assert.equal(outbox[0].to, 'ann@example.com');
-    assert.equal(res.body.user.email, 'ann@example.com'); // normalized
-    assert.equal(res.body.user.login, 'ann_lee'); // normalized
+    assert.equal(res.body.user.email, 'ann@example.com');
+    assert.equal(res.body.user.login, 'ann_lee');
     assert.equal(res.body.user.name, 'Ann');
-    assert.equal(res.body.user.region, 'UA'); // default
+    assert.equal(res.body.user.region, 'UA');
     assert.equal(res.body.user.passwordHash, undefined);
   });
 
@@ -135,7 +135,7 @@ describe('POST /auth/register', () => {
     ['invalid email', { email: 'not-an-email' }, 'email'],
     ['missing password', { password: undefined }, 'password'],
     ['short password', { password: 'short' }, 'password'],
-    ['password over 72 bytes', { password: 'я'.repeat(40) }, 'password'], // 40 chars, 80 bytes
+    ['password over 72 bytes', { password: 'я'.repeat(40) }, 'password'],
     ['missing name', { name: undefined }, 'name'],
     ['too short name', { name: 'A' }, 'name'],
     ['invalid region', { region: 'Ukraine' }, 'region'],
@@ -287,7 +287,7 @@ describe('general errors', () => {
   it('GET /health works', async () => {
     const res = await request('GET', '/health');
     assert.equal(res.status, 200);
-    assert.equal(res.body.status, 'ok'); // details: test/account.test.js
+    assert.equal(res.body.status, 'ok');
   });
 });
 
@@ -360,7 +360,6 @@ describe('email confirmation', () => {
   it('resend: a new letter by login or email; the old link stops working', async () => {
     await signUp();
     const oldLink = takeVerificationLink('ann@example.com');
-    // Skip the one-minute cooldown.
     await User.updateOne({ email: 'ann@example.com' }, { $set: { emailVerifySentAt: new Date(Date.now() - 61_000) } });
 
     const res = await resend({ login: 'ANN@example.com' });
@@ -446,7 +445,6 @@ describe('rate limit on /auth', () => {
       assert.equal(blocked.status, 429);
       assert.deepEqual(blocked.body, { error: 'Too many attempts, try again in a minute' });
 
-      // Register and resend share the same counter.
       assert.equal((await request('POST', '/auth/register', { body: validUser })).status, 429);
 
       const me = await request('GET', '/auth/me', { token });

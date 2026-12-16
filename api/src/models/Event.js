@@ -17,7 +17,6 @@ const inviteeSchema = new mongoose.Schema(
       trim: true,
       match: [EMAIL_REGEX, 'Invitee email is invalid'],
     },
-    // Filled when the invited email belongs to a registered user.
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     status: { type: String, enum: INVITE_STATUSES, default: 'pending' },
   },
@@ -53,63 +52,44 @@ const eventSchema = new mongoose.Schema(
       maxlength: [2000, 'Description must be at most 2000 characters'],
       default: '',
     },
-    // Required for every category: arrangement start, reminder time, task deadline/day.
     start: { type: Date, required: [true, 'Start date is required'] },
-    // Always set before save: see the pre-validate hook below.
     end: { type: Date },
     allDay: { type: Boolean, default: false },
-    // arrangement only
     location: { type: String, trim: true, maxlength: 200 },
-    // task only
     done: { type: Boolean, default: false },
-    // Color of this one event; wins over the member's eventColor and the calendar color.
-    // null = no own color.
     color: {
       type: String,
       default: null,
       match: [HEX_COLOR_REGEX, 'Color must be a hex value like #3b82f6'],
     },
     invitees: { type: [inviteeSchema], default: [] },
-    // Email reminder N minutes before start (see REMINDER_MINUTES); null = no reminder.
     reminderMinutes: {
       type: Number,
       default: null,
       enum: { values: [...REMINDER_MINUTES, null], message: 'Unsupported reminder time' },
     },
-    // Internal, not in the API response. remindAt = start - reminderMinutes,
-    // reminderSent = the letters went out. Both are recomputed by the hook below.
     remindAt: { type: Date, default: null },
     reminderSent: { type: Boolean, default: false },
-    // Set only on events generated from the holidays API ("UA:2026-04-12:Easter Sunday").
-    // Never accepted from clients. Not part of the API response.
     holidayKey: { type: String },
   },
   { timestamps: true },
 );
 
-// Calendar grid queries: events of calendar(s) in a date range.
-// (The search bar matches substrings with a regex, so there is no text index.)
 eventSchema.index({ calendar: 1, start: 1, end: 1 });
 
-// "Events I'm invited to" (lists) and "invitations sent to this email" (linking on sign-up).
 eventSchema.index({ 'invitees.user': 1 });
 eventSchema.index({ 'invitees.email': 1 });
 
-// A holiday appears in a calendar once, even if two requests sync it at the same time.
-// Partial: ordinary events have no holidayKey and are not in this index at all.
 eventSchema.index(
   { calendar: 1, holidayKey: 1 },
   { unique: true, partialFilterExpression: { holidayKey: { $type: 'string' } } },
 );
 
-// The reminder worker looks only at reminders that are not sent yet, by time.
 eventSchema.index(
   { remindAt: 1 },
   { partialFilterExpression: { reminderSent: false, remindAt: { $type: 'date' } } },
 );
 
-// Safety net for events created without the service (e.g. seeds, tests).
-// The service computes start/end itself: see eventService.resolveDates().
 eventSchema.pre('validate', function normalizeEnd() {
   if (!this.start) return;
 
@@ -126,8 +106,6 @@ eventSchema.pre('validate', function normalizeEnd() {
   if (this.category !== 'arrangement') this.location = undefined;
   if (this.category !== 'task') this.done = undefined;
 
-  // New event, moved event or a new reminder time: schedule the reminder again,
-  // so a moved event reminds once more at its new time.
   if (this.isNew || this.isModified('start') || this.isModified('reminderMinutes')) {
     this.remindAt = this.reminderMinutes === null || this.reminderMinutes === undefined
       ? null
@@ -137,7 +115,6 @@ eventSchema.pre('validate', function normalizeEnd() {
 });
 
 eventSchema.set('toJSON', {
-  // Leaves out internal fields.
   transform(doc, {
     __v, holidayKey, remindAt, reminderSent, ...rest
   }) {

@@ -21,14 +21,12 @@ function toResponse(err) {
     return { status: 400, body: { error: `Invalid value for "${err.path}"` } };
   }
 
-  // Unique index violation (e.g. two registrations racing for the same login).
   if (err.code === 11000) {
     const field = Object.keys(err.keyPattern ?? {})[0] ?? 'field';
     const message = `${field} already exists`;
     return { status: 409, body: { error: message, details: { [field]: message } } };
   }
 
-  // Malformed JSON body and other body-parser errors.
   if (err.type === 'entity.parse.failed') {
     return { status: 400, body: { error: 'Malformed JSON body' } };
   }
@@ -39,7 +37,6 @@ function toResponse(err) {
   return null;
 }
 
-// Express recognises an error handler only by its 4 arguments, so next stays in the signature
 export function errorHandler(err, req, res, next) {
   const mapped = toResponse(err);
   if (mapped) {

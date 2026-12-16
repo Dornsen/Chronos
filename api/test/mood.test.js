@@ -216,7 +216,6 @@ describe('GET /mood/stats', () => {
     const study = await Calendar.create({ name: 'Study', members: [{ user: ann.user._id, role: 'owner' }] });
     const others = await Calendar.create({ name: 'Not mine', members: [{ user: (await registerUser(request)).user._id, role: 'owner' }] });
 
-    // Sport days are bright, other days are low. Study has events on too few logged days.
     const levels = {
       '2025-11-03': 5,
       '2025-11-04': 5,
@@ -248,12 +247,11 @@ describe('GET /mood/stats', () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.period, '2025-11');
     assert.equal(res.body.logged, 8);
-    assert.equal(res.body.days, 30); // a past month: all its days have come
-    assert.equal(res.body.average, 3.4); // 27 / 8 = 3.375
+    assert.equal(res.body.days, 30);
+    assert.equal(res.body.average, 3.4);
     assert.deepEqual(res.body.distribution, {
       1: 1, 2: 2, 3: 1, 4: 1, 5: 3,
     });
-    // Sport: 4.75 on its days vs 2.0 on the others. Study (2 days) and a stranger's calendar: none.
     assert.deepEqual(res.body.byCalendar, [{
       calendar: String(sport._id), name: 'Sport', delta: 2.8, days: 4,
     }]);
@@ -268,7 +266,6 @@ describe('GET /mood/stats', () => {
     const res = await request('GET', '/mood/stats?year=2025', { token: ann.token });
     assert.equal(res.body.logged, 12);
     assert.equal(res.body.days, 365);
-    // March has a higher average but only 4 records.
     assert.deepEqual(res.body.bestMonth, { month: '2025-11', average: 3.4 });
   });
 
@@ -297,7 +294,7 @@ describe('GET /mood/stats', () => {
     );
     const stats = async () => (await request('GET', `/mood/stats?month=${today.slice(0, 7)}`, { token })).body.streak;
 
-    await add([1, 2, 3, 5].map((n) => addDays(today, -n))); // a gap 4 days ago
+    await add([1, 2, 3, 5].map((n) => addDays(today, -n)));
     assert.equal(await stats(), 3);
 
     await add([today]);
@@ -308,7 +305,6 @@ describe('GET /mood/stats', () => {
     const { user, token } = await registerUser(request);
     await request('PATCH', '/users/me', { token, body: { timezone: 'Europe/Kyiv' } });
     const work = await Calendar.create({ name: 'Work', members: [{ user: user._id, role: 'owner' }] });
-    // 23:30 UTC on the 2nd..5th = after midnight in Kyiv, so on the 3rd..6th locally.
     await Event.create(['02', '03', '04', '05'].map((d) => ({
       calendar: work._id,
       creator: user._id,

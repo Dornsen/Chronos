@@ -21,7 +21,6 @@ after(async () => {
 
 beforeEach(clearDb);
 
-// Owner with a fresh shareable calendar, plus two other registered users.
 async function setup() {
   const owner = await registerUser(request);
   const ann = await registerUser(request);
@@ -161,7 +160,7 @@ describe('PATCH /calendars/:id/members/:userId', () => {
     await add(id, owner.token, { email: bob.user.email });
 
     assert.equal((await setRole(id, bob.user._id, ann.token, 'editor')).status, 403);
-    assert.equal((await setRole(id, ann.user._id, ann.token, 'viewer')).status, 403); // not even own role
+    assert.equal((await setRole(id, ann.user._id, ann.token, 'viewer')).status, 403);
   });
 
   it('the owner role cannot be changed', async () => {
@@ -198,7 +197,6 @@ describe('DELETE /calendars/:id/members/:userId', () => {
     assert.equal((await request('GET', `/calendars/${id}`, { token: ann.token })).status, 404);
     assert.equal((await request('GET', `/events/${event._id}`, { token: ann.token })).status, 404);
 
-    // The event is still there; with its creator gone it takes the calendar color.
     const kept = await request('GET', `/events/${event._id}`, { token: owner.token });
     assert.equal(kept.status, 200);
     assert.equal(kept.body.event.color, '#123456');

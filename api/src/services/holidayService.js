@@ -7,37 +7,20 @@ import { inSeries } from '../utils/async.js';
 import { endOfUtcDay, parseDay } from '../utils/dates.js';
 import { deleteCalendarEventNotes } from './noteService.js';
 
-/*
- * Public holidays from Nager.Date (https://date.nager.at), stored as ordinary
- * all-day events in each user's holidays calendar, so the frontend gets them
- * from GET /events like any other event.
- *
- *   Nager.Date  ->  HolidayCache (Mongo, per country+year)  ->  events of the calendar
- *
- * The API being slow or down must never break the app: every function here
- * returns "nothing yet" instead of throwing, and the next request tries again.
- */
-
-const CACHE_TTL_MS = 30 * 24 * 60 * 60_000; // a year's holidays are re-checked monthly
+const CACHE_TTL_MS = 30 * 24 * 60 * 60_000;
 const COUNTRIES_TTL_MS = 24 * 60 * 60_000;
-const PAUSE_AFTER_FAILURE_MS = 10 * 60_000; // API down: don't make every request wait for a timeout
-const YEAR_WINDOW = 10; // only years within ±10 of today are synced
-const MAX_NAME_LENGTH = 150; // Event.name limit
+const PAUSE_AFTER_FAILURE_MS = 10 * 60_000;
+const YEAR_WINDOW = 10;
+const MAX_NAME_LENGTH = 150;
 
-// In-memory state of this process.
-let countries = null; // { codes: Set<string>, fetchedAt: number }
+let countries = null;
 let lastFailureAt = 0;
 
-// Tests: forget the in-memory state between cases.
 export function resetHolidayState() {
   countries = null;
   lastFailureAt = 0;
 }
 
-/**
- * GET {nagerBaseUrl}{path} -> parsed JSON, or null when the API is unavailable
- * (network error, timeout, 5xx). Any failure pauses further calls for a while.
- */
 async function fetchJson(path) {
   if (Date.now() - lastFailureAt < PAUSE_AFTER_FAILURE_MS) return null;
 
@@ -46,7 +29,7 @@ async function fetchJson(path) {
       signal: AbortSignal.timeout(env.holidaysTimeoutMs),
       headers: { Accept: 'application/json' },
     });
-    if (res.status === 204) return []; // "no holidays" is a valid answer
+    if (res.status === 204) return [];
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return await res.json();
   } catch (err) {
@@ -56,35 +39,21 @@ async function fetchJson(path) {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Countries
-// ---------------------------------------------------------------------------
-
 async function getSupportedCountries() {
   if (countries && Date.now() - countries.fetchedAt < COUNTRIES_TTL_MS) return countries.codes;
 
   const list = await fetchJson('/AvailableCountries');
-  if (!Array.isArray(list)) return countries?.codes ?? null; // stale list, or unknown
+  if (!Array.isArray(list)) return countries?.codes ?? null;
 
   countries = { codes: new Set(list.map((c) => c.countryCode)), fetchedAt: Date.now() };
   return countries.codes;
 }
 
-/**
- * Does Nager.Date know this country? When the list can't be loaded right now,
- * answers true: an outage of a third-party API must not block registration.
- */
 export async function isCountrySupported(code) {
   const codes = await getSupportedCountries();
   return codes === null || codes.has(code);
 }
 
-// ---------------------------------------------------------------------------
-// Holidays of a country and year
-// ---------------------------------------------------------------------------
-
-// Keeps national holidays only (global: false are regional) and drops duplicates
-// (Nager lists some days twice with different types).
 function normalize(raw) {
   const seen = new Set();
   const isNew = (h) => {
@@ -105,10 +74,6 @@ function normalize(raw) {
     }));
 }
 
-/**
- * Holidays of a country in a year: fresh cache -> API -> stale cache -> null.
- * null means "unknown right now", [] means "this year has no holidays".
- */
 async function getHolidays(country, year) {
   const cached = await HolidayCache.findOne({ country, year });
   if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) return cached.holidays;
@@ -124,25 +89,16 @@ async function getHolidays(country, year) {
       { upsert: true },
     );
   } catch (err) {
-    if (err.code !== 11000) throw err; // a parallel request saved it first: fine
+    if (err.code !== 11000) throw err;
   }
   return holidays;
 }
-
-// ---------------------------------------------------------------------------
-// Filling a holidays calendar
-// ---------------------------------------------------------------------------
 
 function isOnlyDuplicateErrors(err) {
   const errors = err.writeErrors ?? [err];
   return errors.every((e) => (e.code ?? e.err?.code) === 11000);
 }
 
-/**
- * Turns the holidays of one year into events of the calendar.
- * Upsert by holidayKey: running it twice (or in parallel) creates nothing new.
- * Returns false when the holidays are unknown right now (the year stays unsynced).
- */
 async function syncYear(calendar, country, year) {
   const holidays = await getHolidays(country, year);
   if (holidays === null) return false;
@@ -169,7 +125,6 @@ async function syncYear(calendar, country, year) {
           },
         },
         upsert: true,
-        // Everything is set explicitly above (no "done" on a reminder).
         setDefaultsOnInsert: false,
       },
     };
@@ -183,7 +138,6 @@ async function syncYear(calendar, country, year) {
     }
   }
 
-  // Only if the region was not changed meanwhile.
   await Calendar.updateOne(
     { _id: calendar._id, holidayCountry: country },
     { $addToSet: { holidayYears: year } },
@@ -191,7 +145,6 @@ async function syncYear(calendar, country, year) {
   return true;
 }
 
-// Calendars created before holidayCountry existed: take the owner's region.
 async function countryOf(calendar) {
   if (calendar.holidayCountry) return calendar.holidayCountry;
 
@@ -199,7 +152,7 @@ async function countryOf(calendar) {
   const country = owner?.region;
   if (country) {
     await Calendar.updateOne({ _id: calendar._id }, { $set: { holidayCountry: country } });
-    calendar.set('holidayCountry', country); // keep the loaded document in step
+    calendar.set('holidayCountry', country);
   }
   return country ?? null;
 }
@@ -213,7 +166,6 @@ async function ensureCalendarYears(calendar, years) {
     const done = calendar.holidayYears ?? [];
     const missing = years.filter((y) => Math.abs(y - now) <= YEAR_WINDOW && !done.includes(y));
 
-    // One year after another; once the API fails, the rest waits for the next time.
     let apiDown = false;
     await inSeries(missing, async (year) => {
       if (!apiDown) apiDown = !(await syncYear(calendar, country, year));
@@ -223,10 +175,6 @@ async function ensureCalendarYears(calendar, years) {
   }
 }
 
-/**
- * Makes sure the holidays calendars among `calendars` have events for `years`.
- * Called before reading events. Never throws.
- */
 export async function ensureHolidays(calendars, years) {
   const targets = calendars.filter((c) => c.isHolidays);
   await Promise.all(targets.map((c) => ensureCalendarYears(c, years)));
@@ -237,17 +185,12 @@ export function currentAndNextYear() {
   return [year, year + 1];
 }
 
-// Years touched by [from, to].
 export function yearsBetween(from, to) {
   const years = [];
   for (let y = from.getUTCFullYear(); y <= to.getUTCFullYear(); y += 1) years.push(y);
   return years;
 }
 
-/**
- * The user's region changed: the holidays calendar switches country.
- * Old holidays are removed, this and next year are filled for the new country.
- */
 export async function switchHolidayCountry(user) {
   const calendar = await Calendar.findOne({
     isHolidays: true,

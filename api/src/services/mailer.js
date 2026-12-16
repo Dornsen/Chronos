@@ -1,23 +1,14 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 
-/*
- * Sends email through SMTP when SMTP_HOST is set (e.g. Gmail with an app password).
- * Without it nothing leaves the server: the letter goes to the console and to
- * `outbox` (used by tests). Either way sendMail never throws: a failed letter
- * must not fail the request that caused it.
- */
-
 const SEND_TIMEOUT_MS = 10_000;
 const OUTBOX_LIMIT = 50;
 
-// Last letters that were not sent through SMTP (newest last).
 export const outbox = [];
 
 let transporter = null;
 let transporterKey = '';
 
-// Created lazily and re-created if the settings change (tests switch them).
 function getTransporter() {
   const {
     host, port, secure, user, pass,
@@ -38,11 +29,6 @@ function getTransporter() {
   return transporter;
 }
 
-/**
- * message: { to, subject, text, html }
- * Returns true if the letter was handed to the SMTP server, false otherwise.
- */
-// Tests may only talk to a fake SMTP server on this machine, never to a real one.
 const isTestWithRealSmtp = () => process.env.NODE_ENV === 'test'
   && !['127.0.0.1', 'localhost', '::1'].includes(env.smtp.host);
 
