@@ -82,6 +82,8 @@
   border: 1px solid color-mix(in srgb, var(--c-fg) 28%, transparent); border-radius: 0;
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
   display: flex;
+  /* month must keep its own height: the time list copies it (ResizeObserver), stretch made a loop */
+  align-items: flex-start;
 }
 .event-form .react-datepicker__triangle { display: none; }
 .event-form .react-datepicker__header {
@@ -108,6 +110,7 @@
 .event-form .react-datepicker__time-list-item:hover { background: color-mix(in srgb, var(--c-fg) 10%, transparent) !important; }
 .event-form .react-datepicker__time-list-item--selected { background: var(--c-accent) !important; color: var(--c-on-accent) !important; }
 .event-form .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box { width: 90px; }
+.event-form .react-datepicker__time-container .react-datepicker__time .react-datepicker__time-box ul.react-datepicker__time-list { max-height: min(17rem, 60vh); }
 
 @media (max-width: 640px) {
   .event-form__main { grid-template-columns: minmax(0, 1fr); }
